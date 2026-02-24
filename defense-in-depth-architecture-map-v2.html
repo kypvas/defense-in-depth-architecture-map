@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hybrid Defense-in-Depth — Architecture Map v2.0</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0a0e17;
+    --bg-card: #111827;
+    --bg-card-hover: #1a2332;
+    --border: #1e2d3d;
+    --border-active: #2563eb;
+    --text: #e2e8f0;
+    --text-dim: #64748b;
+    --text-bright: #f8fafc;
+    --blue: #3b82f6;
+    --blue-dim: #1e40af;
+    --cyan: #06b6d4;
+    --green: #10b981;
+    --orange: #f59e0b;
+    --red: #ef4444;
+    --purple: #8b5cf6;
+    --pink: #ec4899;
+    --teal: #14b8a6;
+    --yellow: #eab308;
+    --lime: #84cc16;
+    --rose: #f43f5e;
+    --indigo: #6366f1;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .noise-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  .container { max-width: 1500px; margin: 0 auto; padding: 40px 30px; }
+
+  header { text-align: center; margin-bottom: 50px; }
+  header h1 { font-family: 'JetBrains Mono', monospace; font-size: 28px; font-weight: 700; color: var(--text-bright); letter-spacing: -0.5px; margin-bottom: 8px; }
+  header h1 span { color: var(--green); }
+  header h1 .acc2 { color: var(--cyan); }
+  header .subtitle { font-size: 14px; color: var(--text-dim); font-family: 'JetBrains Mono', monospace; font-weight: 300; }
+  header .credit { font-size: 11px; color: var(--text-dim); font-family: 'JetBrains Mono', monospace; font-weight: 300; margin-top: 6px; opacity: 0.6; }
+
+  .svg-container { width: 100%; overflow-x: auto; margin: 30px 0; padding: 20px 0; }
+  .svg-container svg { display: block; margin: 0 auto; }
+  .separator { height: 1px; background: linear-gradient(90deg, transparent, var(--border), transparent); margin: 50px 0; }
+
+  .section-header { margin-top: 60px; margin-bottom: 30px; }
+  .section-header h2 { font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 600; color: var(--text-bright); padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .section-header h2 span { color: var(--cyan); }
+  .section-header h2 .red { color: var(--red); }
+  .section-header h2 .green { color: var(--green); }
+  .section-header h2 .orange { color: var(--orange); }
+  .section-header h2 .purple { color: var(--purple); }
+  .section-header h2 .pink { color: var(--pink); }
+  .section-header h2 .teal { color: var(--teal); }
+  .section-header h2 .yellow { color: var(--yellow); }
+  .section-header h2 .blue { color: var(--blue); }
+  .section-desc { font-size: 13px; color: var(--text-dim); margin-top: 8px; line-height: 1.6; }
+
+  .details-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; margin-top: 24px; }
+  .detail-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 22px; transition: border-color 0.2s; }
+  .detail-card:hover { border-color: var(--border-active); }
+  .detail-card h3 { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 600; color: var(--text-bright); margin-bottom: 4px; }
+  .detail-card .card-sub { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-dim); margin-bottom: 12px; letter-spacing: 0.5px; }
+  .detail-card .card-body { font-size: 12px; color: var(--text-dim); line-height: 1.7; }
+  .detail-card .card-body strong { color: var(--text); font-weight: 500; }
+  .detail-card .card-body code { font-family: 'JetBrains Mono', monospace; font-size: 10px; background: rgba(6,182,212,0.08); color: var(--cyan); padding: 2px 6px; border-radius: 3px; }
+  .card-list { list-style: none; padding: 0; margin-top: 8px; }
+  .card-list li { font-size: 11px; color: var(--text-dim); padding: 3px 0 3px 16px; position: relative; line-height: 1.6; }
+  .card-list li::before { content: '›'; position: absolute; left: 0; color: var(--green); font-weight: 700; }
+  .card-list li code { font-family: 'JetBrains Mono', monospace; font-size: 10px; background: rgba(6,182,212,0.08); color: var(--cyan); padding: 1px 5px; border-radius: 3px; }
+  .card-list li .tool { background: rgba(16,185,129,0.1); color: var(--green); }
+  .card-list li .warn { background: rgba(239,68,68,0.1); color: var(--red); }
+  .card-list li .counter { background: rgba(245,158,11,0.1); color: var(--orange); }
+
+  .tag { font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; padding: 3px 8px; border-radius: 4px; display: inline-block; margin-bottom: 8px; margin-right: 4px; }
+  .tag.identity { background: rgba(59,130,246,0.15); color: var(--blue); }
+  .tag.endpoint { background: rgba(239,68,68,0.15); color: var(--red); }
+  .tag.network { background: rgba(16,185,129,0.15); color: var(--green); }
+  .tag.detect { background: rgba(245,158,11,0.15); color: var(--orange); }
+  .tag.cloud { background: rgba(139,92,246,0.15); color: var(--purple); }
+  .tag.cred { background: rgba(6,182,212,0.15); color: var(--cyan); }
+  .tag.log { background: rgba(236,72,153,0.15); color: var(--pink); }
+  .tag.harden { background: rgba(20,184,166,0.15); color: var(--teal); }
+  .tag.policy { background: rgba(234,179,8,0.15); color: var(--yellow); }
+  .tag.deception { background: rgba(244,63,94,0.15); color: var(--rose); }
+  .tag.privesc { background: rgba(99,102,241,0.15); color: var(--indigo); }
+
+  .data-flow-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 24px; margin-top: 20px; }
+  .data-flow-card h4 { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; color: var(--text-bright); margin-bottom: 12px; }
+  .data-flow-card pre { font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.7; color: var(--text-dim); overflow-x: auto; }
+  .data-flow-card pre .comment { color: #4a6a4a; }
+  .data-flow-card pre .key { color: var(--cyan); }
+  .data-flow-card pre .val { color: var(--orange); }
+  .data-flow-card pre .type { color: var(--purple); }
+  .data-flow-card pre .danger { color: var(--red); }
+  .data-flow-card pre .safe { color: var(--green); }
+
+  footer { text-align: center; margin-top: 60px; padding: 30px 0; border-top: 1px solid var(--border); font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-dim); }
+  footer a { color: var(--cyan); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  .detail-card.border-red { border-left: 3px solid var(--red); }
+  .detail-card.border-blue { border-left: 3px solid var(--blue); }
+  .detail-card.border-cyan { border-left: 3px solid var(--cyan); }
+  .detail-card.border-green { border-left: 3px solid var(--green); }
+  .detail-card.border-orange { border-left: 3px solid var(--orange); }
+  .detail-card.border-purple { border-left: 3px solid var(--purple); }
+  .detail-card.border-pink { border-left: 3px solid var(--pink); }
+  .detail-card.border-teal { border-left: 3px solid var(--teal); }
+  .detail-card.border-yellow { border-left: 3px solid var(--yellow); }
+  .detail-card.border-rose { border-left: 3px solid var(--rose); }
+  .detail-card.border-indigo { border-left: 3px solid var(--indigo); }
+  .detail-card.border-lime { border-left: 3px solid var(--lime); }
+</style>
+</head>
+<body>
+<div class="noise-overlay"></div>
+<div class="container">
+
+<header>
+  <h1>Hybrid <span>Defense-in-Depth</span> <span class="acc2">Architecture</span> Map v2.0</h1>
+  <div class="subtitle">SOC &amp; Hardening Reference — Azure / Entra ID / On-Prem AD / Endpoint / Network</div>
+  <div class="credit">Countermeasures mapped to AD Attack, Red Team &amp; Payload Evasion Architecture Maps</div>
+</header>
+
+<!-- ==================== MAIN SVG ARCHITECTURE DIAGRAM ==================== -->
+<div class="svg-container">
+<svg viewBox="0 0 1400 1020" width="1400" height="1020" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrowG" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#10b981" opacity="0.7"/></marker>
+    <marker id="arrowB" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3b82f6" opacity="0.7"/></marker>
+    <marker id="arrowC" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#06b6d4" opacity="0.7"/></marker>
+    <marker id="arrowO" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f59e0b" opacity="0.7"/></marker>
+    <marker id="arrowP" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#8b5cf6" opacity="0.7"/></marker>
+    <marker id="arrowPk" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#ec4899" opacity="0.7"/></marker>
+    <marker id="arrowT" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#14b8a6" opacity="0.7"/></marker>
+    <marker id="arrowR" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#ef4444" opacity="0.7"/></marker>
+  </defs>
+
+  <!-- Background zones — 8 defense layers -->
+  <rect x="0" y="40" width="170" height="960" rx="12" fill="#111827" stroke="#3b82f6" stroke-width="1" opacity="0.4"/>
+  <rect x="180" y="40" width="170" height="960" rx="12" fill="#111827" stroke="#06b6d4" stroke-width="1" opacity="0.4"/>
+  <rect x="360" y="40" width="180" height="960" rx="12" fill="#0f1729" stroke="#10b981" stroke-width="1" opacity="0.4"/>
+  <rect x="550" y="40" width="170" height="960" rx="12" fill="#111827" stroke="#ef4444" stroke-width="1" opacity="0.4"/>
+  <rect x="730" y="40" width="170" height="960" rx="12" fill="#0f1729" stroke="#f59e0b" stroke-width="1" opacity="0.4"/>
+  <rect x="910" y="40" width="170" height="960" rx="12" fill="#111827" stroke="#8b5cf6" stroke-width="1" opacity="0.4"/>
+  <rect x="1090" y="40" width="155" height="960" rx="12" fill="#0f1729" stroke="#ec4899" stroke-width="1" opacity="0.4"/>
+  <rect x="1255" y="40" width="140" height="960" rx="12" fill="#111827" stroke="#14b8a6" stroke-width="1" opacity="0.4"/>
+
+  <!-- Zone labels -->
+  <text x="85" y="28" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#3b82f6" font-weight="600" letter-spacing="1.2">ENTRA ID</text>
+  <text x="265" y="28" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#06b6d4" font-weight="600" letter-spacing="1.2">ON-PREM AD</text>
+  <text x="450" y="28" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#10b981" font-weight="600" letter-spacing="1.2">CREDENTIAL PROT</text>
+  <text x="635" y="28" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#ef4444" font-weight="600" letter-spacing="1.2">EDR / ENDPOINT</text>
+  <text x="815" y="28" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#f59e0b" font-weight="600" letter-spacing="1.2">DETECTION ENG</text>
+  <text x="995" y="28" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#8b5cf6" font-weight="600" letter-spacing="1.2">NETWORK SEG</text>
+  <text x="1167" y="28" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#ec4899" font-weight="600" letter-spacing="1.2">AZURE / CLOUD</text>
+  <text x="1325" y="28" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#14b8a6" font-weight="600" letter-spacing="1.2">LOGGING</text>
+
+  <!-- ENTRA ID column -->
+  <rect x="10" y="65" width="150" height="48" rx="8" fill="#1a2332" stroke="#3b82f6" stroke-width="1"/>
+  <text x="85" y="84" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Conditional Access</text>
+  <text x="85" y="101" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">MFA &bull; Device Compliance</text>
+
+  <rect x="10" y="128" width="150" height="48" rx="8" fill="#1a2332" stroke="#3b82f6" stroke-width="1"/>
+  <text x="85" y="147" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">PIM / PAM</text>
+  <text x="85" y="164" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Just-In-Time &bull; Approval</text>
+
+  <rect x="10" y="191" width="150" height="48" rx="8" fill="#1a2332" stroke="#3b82f6" stroke-width="1"/>
+  <text x="85" y="210" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Token Protection</text>
+  <text x="85" y="227" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">CAE &bull; Token Binding</text>
+
+  <rect x="10" y="254" width="150" height="48" rx="8" fill="#1a2332" stroke="#3b82f6" stroke-width="1"/>
+  <text x="85" y="273" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Risky Sign-in Policy</text>
+  <text x="85" y="290" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Identity Protection</text>
+
+  <rect x="10" y="317" width="150" height="48" rx="8" fill="#1a2332" stroke="#3b82f6" stroke-width="1"/>
+  <text x="85" y="336" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">App Registrations</text>
+  <text x="85" y="353" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Consent &bull; Permissions</text>
+
+  <rect x="10" y="380" width="150" height="48" rx="8" fill="#1a2332" stroke="#3b82f6" stroke-width="1"/>
+  <text x="85" y="399" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Cross-Tenant</text>
+  <text x="85" y="416" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">B2B &bull; Lighthouse &bull; CSP</text>
+
+  <!-- ON-PREM AD column -->
+  <rect x="190" y="65" width="150" height="48" rx="8" fill="#1a2332" stroke="#06b6d4" stroke-width="1"/>
+  <text x="265" y="84" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Tiered Admin Model</text>
+  <text x="265" y="101" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Tier 0/1/2 Isolation</text>
+
+  <rect x="190" y="128" width="150" height="48" rx="8" fill="#1a2332" stroke="#06b6d4" stroke-width="1"/>
+  <text x="265" y="147" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">LAPS / gMSA</text>
+  <text x="265" y="164" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Local Admin Passwords</text>
+
+  <rect x="190" y="191" width="150" height="48" rx="8" fill="#1a2332" stroke="#06b6d4" stroke-width="1"/>
+  <text x="265" y="210" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Kerberos Hardening</text>
+  <text x="265" y="227" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">AES-only &bull; Armoring</text>
+
+  <rect x="190" y="254" width="150" height="48" rx="8" fill="#1a2332" stroke="#06b6d4" stroke-width="1"/>
+  <text x="265" y="273" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">LDAP Hardening</text>
+  <text x="265" y="290" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Signing &bull; Channel Binding</text>
+
+  <rect x="190" y="317" width="150" height="48" rx="8" fill="#1a2332" stroke="#06b6d4" stroke-width="1"/>
+  <text x="265" y="336" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Protected Users</text>
+  <text x="265" y="353" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Group &bull; AdminSDHolder</text>
+
+  <rect x="190" y="380" width="150" height="48" rx="8" fill="#1a2332" stroke="#06b6d4" stroke-width="1"/>
+  <text x="265" y="399" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">ACL / Delegation</text>
+  <text x="265" y="416" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Audit &bull; Least Privilege</text>
+
+  <rect x="190" y="443" width="150" height="48" rx="8" fill="#1a2332" stroke="#06b6d4" stroke-width="1"/>
+  <text x="265" y="462" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">ADCS Hardening</text>
+  <text x="265" y="479" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">ESC1-16 &bull; Templates</text>
+
+  <!-- CREDENTIAL PROTECTION column -->
+  <rect x="370" y="65" width="160" height="48" rx="8" fill="#1a2332" stroke="#10b981" stroke-width="1"/>
+  <text x="450" y="84" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Credential Guard</text>
+  <text x="450" y="101" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">VBS Credential Isolation</text>
+
+  <rect x="370" y="128" width="160" height="48" rx="8" fill="#1a2332" stroke="#10b981" stroke-width="1"/>
+  <text x="450" y="147" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">LSA Protection (PPL)</text>
+  <text x="450" y="164" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">RunAsPPL &bull; UEFI Lock</text>
+
+  <rect x="370" y="191" width="160" height="48" rx="8" fill="#1a2332" stroke="#10b981" stroke-width="1"/>
+  <text x="450" y="210" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Remote Cred Guard</text>
+  <text x="450" y="227" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">RDP &bull; No Cred on Target</text>
+
+  <rect x="370" y="254" width="160" height="48" rx="8" fill="#1a2332" stroke="#10b981" stroke-width="1"/>
+  <text x="450" y="273" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Windows Hello / FIDO2</text>
+  <text x="450" y="290" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Passwordless &bull; Phish-Resistant</text>
+
+  <rect x="370" y="317" width="160" height="48" rx="8" fill="#1a2332" stroke="#10b981" stroke-width="1"/>
+  <text x="450" y="336" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">NTLM Restriction</text>
+  <text x="450" y="353" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Block NTLMv1 &bull; Audit v2</text>
+
+  <!-- EDR / ENDPOINT column -->
+  <rect x="560" y="65" width="150" height="48" rx="8" fill="#1a2332" stroke="#ef4444" stroke-width="1"/>
+  <text x="635" y="84" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">ASR Rules</text>
+  <text x="635" y="101" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Attack Surface Reduction</text>
+
+  <rect x="560" y="128" width="150" height="48" rx="8" fill="#1a2332" stroke="#ef4444" stroke-width="1"/>
+  <text x="635" y="147" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Tamper Protection</text>
+  <text x="635" y="164" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Prevent EDR Disable</text>
+
+  <rect x="560" y="191" width="150" height="48" rx="8" fill="#1a2332" stroke="#ef4444" stroke-width="1"/>
+  <text x="635" y="210" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">WDAC / AppLocker</text>
+  <text x="635" y="227" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Application Control</text>
+
+  <rect x="560" y="254" width="150" height="48" rx="8" fill="#1a2332" stroke="#ef4444" stroke-width="1"/>
+  <text x="635" y="273" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Network Protection</text>
+  <text x="635" y="290" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Web Filtering &bull; SmartScreen</text>
+
+  <rect x="560" y="317" width="150" height="48" rx="8" fill="#1a2332" stroke="#ef4444" stroke-width="1"/>
+  <text x="635" y="336" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Controlled Folders</text>
+  <text x="635" y="353" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Ransomware Protection</text>
+
+  <rect x="560" y="380" width="150" height="48" rx="8" fill="#1a2332" stroke="#ef4444" stroke-width="1"/>
+  <text x="635" y="399" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Custom Detections</text>
+  <text x="635" y="416" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">KQL &bull; IOC &bull; YARA</text>
+
+  <!-- DETECTION ENGINEERING column -->
+  <rect x="740" y="65" width="150" height="48" rx="8" fill="#1a2332" stroke="#f59e0b" stroke-width="1"/>
+  <text x="815" y="84" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Sigma Rules</text>
+  <text x="815" y="101" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Cross-platform Detections</text>
+
+  <rect x="740" y="128" width="150" height="48" rx="8" fill="#1a2332" stroke="#f59e0b" stroke-width="1"/>
+  <text x="815" y="147" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">KQL Analytics</text>
+  <text x="815" y="164" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Sentinel &bull; MDE Hunting</text>
+
+  <rect x="740" y="191" width="150" height="48" rx="8" fill="#1a2332" stroke="#f59e0b" stroke-width="1"/>
+  <text x="815" y="210" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Honey Tokens</text>
+  <text x="815" y="227" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Canary Accounts &bull; SPNs</text>
+
+  <rect x="740" y="254" width="150" height="48" rx="8" fill="#1a2332" stroke="#f59e0b" stroke-width="1"/>
+  <text x="815" y="273" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">YARA Rules</text>
+  <text x="815" y="290" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Memory &bull; File Scanning</text>
+
+  <rect x="740" y="317" width="150" height="48" rx="8" fill="#1a2332" stroke="#f59e0b" stroke-width="1"/>
+  <text x="815" y="336" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Attack Disruption</text>
+  <text x="815" y="353" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Auto-Contain &bull; Isolate</text>
+
+  <!-- NETWORK SEGMENTATION column -->
+  <rect x="920" y="65" width="150" height="48" rx="8" fill="#1a2332" stroke="#8b5cf6" stroke-width="1"/>
+  <text x="995" y="84" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">PAW / SAW</text>
+  <text x="995" y="101" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Privileged Workstations</text>
+
+  <rect x="920" y="128" width="150" height="48" rx="8" fill="#1a2332" stroke="#8b5cf6" stroke-width="1"/>
+  <text x="995" y="147" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Jump Servers</text>
+  <text x="995" y="164" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Bastion Hosts &bull; RDP GW</text>
+
+  <rect x="920" y="191" width="150" height="48" rx="8" fill="#1a2332" stroke="#8b5cf6" stroke-width="1"/>
+  <text x="995" y="210" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">SMB Signing</text>
+  <text x="995" y="227" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Relay Prevention</text>
+
+  <rect x="920" y="254" width="150" height="48" rx="8" fill="#1a2332" stroke="#8b5cf6" stroke-width="1"/>
+  <text x="995" y="273" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Firewall Tiering</text>
+  <text x="995" y="290" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Tier 0/1/2 ACLs</text>
+
+  <rect x="920" y="317" width="150" height="48" rx="8" fill="#1a2332" stroke="#8b5cf6" stroke-width="1"/>
+  <text x="995" y="336" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">RDP Restricted Admin</text>
+  <text x="995" y="353" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">No Cred Caching</text>
+
+  <!-- AZURE / CLOUD column -->
+  <rect x="1100" y="65" width="135" height="48" rx="8" fill="#1a2332" stroke="#ec4899" stroke-width="1"/>
+  <text x="1167" y="84" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Sentinel SIEM</text>
+  <text x="1167" y="101" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Workspace &bull; Connectors</text>
+
+  <rect x="1100" y="128" width="135" height="48" rx="8" fill="#1a2332" stroke="#ec4899" stroke-width="1"/>
+  <text x="1167" y="147" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Diagnostic Settings</text>
+  <text x="1167" y="164" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Audit &bull; Sign-in Logs</text>
+
+  <rect x="1100" y="191" width="135" height="48" rx="8" fill="#1a2332" stroke="#ec4899" stroke-width="1"/>
+  <text x="1167" y="210" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Key Vault</text>
+  <text x="1167" y="227" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Secrets &bull; Access Policies</text>
+
+  <rect x="1100" y="254" width="135" height="48" rx="8" fill="#1a2332" stroke="#ec4899" stroke-width="1"/>
+  <text x="1167" y="273" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Storage Hardening</text>
+  <text x="1167" y="290" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Private Endpoints &bull; SAS</text>
+
+  <rect x="1100" y="317" width="135" height="48" rx="8" fill="#1a2332" stroke="#ec4899" stroke-width="1"/>
+  <text x="1167" y="336" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Defender for Cloud</text>
+  <text x="1167" y="353" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">CSPM &bull; CWP</text>
+
+  <!-- LOGGING column -->
+  <rect x="1265" y="65" width="120" height="48" rx="8" fill="#1a2332" stroke="#14b8a6" stroke-width="1"/>
+  <text x="1325" y="84" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Windows Events</text>
+  <text x="1325" y="101" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Critical Event IDs</text>
+
+  <rect x="1265" y="128" width="120" height="48" rx="8" fill="#1a2332" stroke="#14b8a6" stroke-width="1"/>
+  <text x="1325" y="147" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Sysmon</text>
+  <text x="1325" y="164" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">SwiftOnSecurity Config</text>
+
+  <rect x="1265" y="191" width="120" height="48" rx="8" fill="#1a2332" stroke="#14b8a6" stroke-width="1"/>
+  <text x="1325" y="210" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">PowerShell Logging</text>
+  <text x="1325" y="227" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">ScriptBlock &bull; Module</text>
+
+  <rect x="1265" y="254" width="120" height="48" rx="8" fill="#1a2332" stroke="#14b8a6" stroke-width="1"/>
+  <text x="1325" y="273" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">Cmd-Line Audit</text>
+  <text x="1325" y="290" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Process Creation 4688</text>
+
+  <rect x="1265" y="317" width="120" height="48" rx="8" fill="#1a2332" stroke="#14b8a6" stroke-width="1"/>
+  <text x="1325" y="336" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#f8fafc" font-weight="600">ADCS Audit</text>
+  <text x="1325" y="353" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#64748b">Cert Enrollment Logs</text>
+
+  <!-- Cross-layer connection arrows -->
+  <line x1="160" y1="89" x2="190" y2="89" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrowB)" opacity="0.5"/>
+  <line x1="340" y1="89" x2="370" y2="89" stroke="#06b6d4" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrowC)" opacity="0.5"/>
+  <line x1="530" y1="89" x2="560" y2="89" stroke="#10b981" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrowG)" opacity="0.5"/>
+  <line x1="710" y1="89" x2="740" y2="89" stroke="#ef4444" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrowR)" opacity="0.5"/>
+  <line x1="890" y1="89" x2="920" y2="89" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrowO)" opacity="0.5"/>
+  <line x1="1070" y1="89" x2="1100" y2="89" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrowP)" opacity="0.5"/>
+  <line x1="1235" y1="89" x2="1265" y2="89" stroke="#ec4899" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrowPk)" opacity="0.5"/>
+
+  <!-- Feedback loops (detection feeds back to hardening) -->
+  <path d="M 815 370 Q 815 420 450 420 Q 85 420 85 435" stroke="#f59e0b" stroke-width="1" stroke-dasharray="6 4" fill="none" marker-end="url(#arrowO)" opacity="0.3"/>
+  <text x="450" y="440" text-anchor="middle" font-family="JetBrains Mono" font-size="7" fill="#f59e0b" opacity="0.5">detection informs hardening</text>
+
+  <!-- Title bar at bottom -->
+  <rect x="0" y="960" width="1400" height="40" rx="0" fill="#0a0e17" opacity="0.8"/>
+  <text x="700" y="985" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#64748b" letter-spacing="2">DEFENSE-IN-DEPTH: LAYERED PROTECTION — EACH LAYER COMPENSATES FOR GAPS IN OTHERS</text>
+</svg>
+</div>
+
+
+<div class="section-header">
+  <h2>01 // <span class="blue">Entra ID</span> / Azure AD Hardening</h2>
+  <div class="section-desc">Identity is the new perimeter. Conditional Access, PIM, token protection, and app governance form the first line of defense in hybrid environments. Countermeasures mapped to offensive tools from the AD Attack, Red Team, and Payload Evasion Architecture Maps.</div>
+</div>
+
+<div class="details-grid">
+
+  <!-- CARD 1: Conditional Access Policies -->
+  <div class="detail-card border-blue">
+    <span class="tag identity">IDENTITY</span><span class="tag policy">POLICY</span>
+    <h3>Conditional Access Policies</h3>
+    <div class="card-sub">MFA // DEVICE COMPLIANCE // LOCATION // RISK // SESSION</div>
+    <div class="card-body">
+      <ul class="card-list">
+        <li><strong>Require phishing-resistant MFA (FIDO2/WHfB) for admins</strong> &mdash; counters <code class="counter">CredMaster</code> + <code class="counter">FireProx</code> IP-rotated password spraying, <code class="counter">m365-fatigue</code> MFA bombing, <code class="counter">EvilGinx 3</code> AiTM phishing</li>
+        <li><strong>Block legacy auth</strong> &mdash; IMAP, POP3, SMTP Auth, ActiveSync bypass MFA entirely. Conditions &rarr; Client Apps &rarr; Block. Counters <code class="counter">o365spray</code>, <code class="counter">TrevorSpray</code>, <code class="counter">SprayingToolkit</code></li>
+        <li><strong>Require compliant device</strong> &mdash; Intune or Hybrid Azure AD joined. Counters <code class="counter">ROADtools roadtune</code> fake device compliance bypass, <code class="counter">PoCEntraDeviceComplianceBypass</code></li>
+        <li><strong>Named Locations + block countries</strong> &mdash; define trusted corporate egress IPs; block nations with no business presence. Counters anonymous IP spraying</li>
+        <li><strong>Sign-in risk policy</strong> &mdash; medium = require MFA, high = block. Counters impossible travel detection from <code class="counter">CredMaster</code></li>
+        <li><strong>User risk policy</strong> &mdash; force password change on breach detection; re-register MFA methods</li>
+        <li><strong>Session controls</strong> &mdash; 12h sign-in frequency for admins, disable persistent browser sessions. Limits token reuse window</li>
+        <li><strong>Token protection (preview)</strong> &mdash; binds tokens to device, preventing replay. Counters <code class="counter">GraphSpy</code> token theft, PRT replay attacks</li>
+        <li><strong>Block device code flow for non-admin users</strong> &mdash; via CA policy. Counters device code phishing from <code class="counter">TokenPhisher</code>, <code class="counter">SquarePhish</code></li>
+        <li><strong>Authentication Strengths</strong> &mdash; require phishing-resistant MFA; ban SMS/voice for admins. Counters SIM-swap and SS7 interception attacks</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- CARD 2: PIM / PAM -->
+  <div class="detail-card border-blue">
+    <span class="tag identity">IDENTITY</span><span class="tag harden">HARDEN</span>
+    <h3>Privileged Identity Management (PIM / PAM)</h3>
+    <div class="card-sub">JUST-IN-TIME // APPROVAL // TIME-BOUND // ZERO STANDING ACCESS</div>
+    <div class="card-body">
+      <ul class="card-list">
+        <li><strong>Eliminate standing admin</strong> &mdash; all Entra ID admin roles eligible, not permanently assigned. Counters persistent access from compromised accounts</li>
+        <li><strong>Max activation 1-4h for GA</strong> &mdash; require approval from 2+ admins. No permanent activations. Define multiple approvers to avoid single point of failure</li>
+        <li><strong>Require MFA on activation</strong> &mdash; re-authenticate at role activation even if MFA was passed at sign-in</li>
+        <li><strong>PIM for Groups</strong> &mdash; use PIM-managed groups for Tier 0 AD groups. Activation = temporary group membership. Counters <code class="counter">bloodyAD</code> AddMember, <code class="counter">SharpGPOAbuse</code></li>
+        <li><strong>Access reviews quarterly</strong> &mdash; auto-remove users who haven't activated in 90 days</li>
+        <li><strong>Alert on permanent assignments outside PIM</strong> &mdash; fire high-priority alert when someone is permanently assigned a privileged role</li>
+        <li><strong>Monitor for <code class="counter">GraphSpy</code> passkey enrollment</strong> &mdash; attackers enroll passkeys as phishing-resistant MFA persistence mechanism. Alert on new FIDO2/passkey registration for admin accounts</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- CARD 3: CAE & Token Protection -->
+  <div class="detail-card border-blue">
+    <span class="tag identity">IDENTITY</span><span class="tag cred">CREDENTIAL</span>
+    <h3>CAE &amp; Token Protection</h3>
+    <div class="card-sub">REAL-TIME REVOCATION // STRICT LOCATION // CRITICAL EVENTS</div>
+    <div class="card-body">
+      <ul class="card-list">
+        <li><strong>Enable CAE</strong> &mdash; near real-time token revocation on critical events: account disable/delete, password change, MFA change, risk elevation</li>
+        <li><strong>Strict Location Enforcement</strong> &mdash; re-evaluates token on IP change. Counters <code class="counter">SeamlessPass</code>, PRT theft, stolen access token replay</li>
+        <li><strong>Counters token theft</strong> &mdash; stolen tokens become useless after next critical event or IP change; drastically reduces token-based persistence window</li>
+        <li><strong>Pair with session controls</strong> &mdash; defense against <code class="counter">GraphRunner</code>, <code class="counter">GraphSpy</code> post-exploitation tools that rely on stolen tokens for persistent Graph API access</li>
+        <li><strong>Monitor for CAE bypass attempts</strong> &mdash; attackers may try to use tokens from IPs that match trusted locations to evade re-evaluation</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- CARD 4: App Registration & Enterprise App Governance -->
+  <div class="detail-card border-blue">
+    <span class="tag identity">IDENTITY</span><span class="tag harden">HARDEN</span>
+    <h3>App Registration &amp; Enterprise App Governance</h3>
+    <div class="card-sub">CONSENT FLOW // PERMISSIONS AUDIT // SERVICE PRINCIPAL MONITORING</div>
+    <div class="card-body">
+      <ul class="card-list">
+        <li><strong>Disable user consent</strong> &mdash; force admin consent workflow. Counters OAuth consent phishing, <code class="counter">GraphPreConsentExplorer</code> abuse of pre-consented scopes</li>
+        <li><strong>Block risky Graph permissions</strong> &mdash; <code class="warn">Mail.ReadWrite</code>, <code class="warn">Files.ReadWrite.All</code>, <code class="warn">Directory.ReadWrite.All</code>, <code class="warn">RoleManagement.ReadWrite.Directory</code></li>
+        <li><strong>Restrict app creation</strong> &mdash; set <code>Users can register applications = No</code> in Entra portal</li>
+        <li><strong>Monitor app registration persistence</strong> &mdash; attackers use <code class="counter">GraphSpy</code> to create app registrations with client secrets + high-privilege API permissions for persistent backdoor access</li>
+        <li><strong>Alert on new service principal credentials</strong> &mdash; especially from unexpected IPs or outside change windows</li>
+        <li><strong>Audit first-party Microsoft client IDs</strong> &mdash; <code class="counter">GraphPreConsentExplorer</code> abuses first-party Entra clients with pre-consented Graph scopes to bypass CA policies</li>
+        <li><strong>Monitor for <code class="counter">APEX</code> usage patterns</strong> &mdash; combines ROADrecon + GraphRunner + CA enumeration for comprehensive Entra ID post-exploitation</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- CARD 5: Cross-Tenant & External Access -->
+  <div class="detail-card border-blue">
+    <span class="tag identity">IDENTITY</span><span class="tag cloud">CLOUD</span>
+    <h3>Cross-Tenant &amp; External Access</h3>
+    <div class="card-sub">B2B CONTROLS // LIGHTHOUSE // TENANT RESTRICTIONS // GUEST POLICIES</div>
+    <div class="card-body">
+      <ul class="card-list">
+        <li><strong>Default block inbound/outbound B2B</strong> &mdash; allowlist specific partner tenant IDs only. Review quarterly</li>
+        <li><strong>Audit Azure Lighthouse delegations</strong> &mdash; remove stale MSP/CSP access that provides cross-tenant management plane access</li>
+        <li><strong>Restrict guest invite to admins only</strong> &mdash; prevent users from inviting external guests without governance</li>
+        <li><strong>Tenant restrictions v2</strong> &mdash; prevent authentication to unauthorized tenants. Counters data exfiltration via personal M365 accounts</li>
+        <li><strong>Block Cross-Tenant ROPC</strong> &mdash; attackers authenticate through a different tenant's token endpoint to bypass Conditional Access policies entirely</li>
+        <li><strong>Monitor for <code class="counter">TeamsEnum</code> UPN vs email mismatch enumeration</strong> &mdash; enumerates valid accounts via Teams API. Also monitor <code class="counter">TeamFiltration</code> account enumeration and data exfiltration</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- CARD 6: Entra Security Hardening Checklist -->
+  <div class="detail-card border-blue">
+    <span class="tag identity">IDENTITY</span><span class="tag detect">DETECT</span>
+    <h3>Entra Security Hardening Checklist</h3>
+    <div class="card-sub">BREAK-GLASS // SSPR // NUMBER MATCHING // ENUMERATION DETECTION</div>
+    <div class="card-body">
+      <ul class="card-list">
+        <li><strong>Break-glass accounts</strong> &mdash; 2 cloud-only GA accounts, excluded from all CA policies, 25+ character passwords, monitored with high-priority alerts. Test quarterly</li>
+        <li><strong>Disable SSPR for admins</strong> &mdash; or require 2+ authentication methods for self-service password reset</li>
+        <li><strong>Number matching for MFA</strong> &mdash; eliminates <code class="counter">m365-fatigue</code> MFA bombing by requiring user to enter displayed number</li>
+        <li><strong>Restrict Azure AD admin portal</strong> &mdash; limit access to admin roles only via CA policy</li>
+        <li><strong>Monitor for <code class="counter">ROADtools</code>/<code class="counter">ROADrecon</code> enumeration</strong> &mdash; uses legacy Azure AD Graph API with no read logging. Alert on legacy API usage patterns</li>
+        <li><strong>Monitor for <code class="counter">APEX</code> post-exploitation framework</strong> &mdash; comprehensive Entra ID attack toolkit combining enumeration, CA bypass, and persistence</li>
+        <li><strong>Monitor Intune Company Portal Client ID abuse</strong> &mdash; in CA bypass attempts using first-party app client IDs</li>
+        <li><strong>Deploy MDI (Microsoft Defender for Identity)</strong> &mdash; detect identity-based attacks. <code class="warn">Awareness:</code> <code class="counter">ldapx</code> can strip suspicious LDAP attributes before MDI sensors see them, and <code class="counter">SOAPhound</code> uses ADWS (port 9389) to bypass LDAP-based MDI detection</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<div class="separator"></div>
+
+<!-- ==================== SECTION 2: ON-PREM AD ==================== -->
+<div class="section-header">
+  <h2>02 // <span>On-Prem Active Directory</span> Hardening</h2>
+  <div class="section-desc">Active Directory remains the backbone of enterprise identity. Tiered admin models, Kerberos hardening, ADCS lockdown, SCCM controls, and ACL hygiene form the critical defense layer against lateral movement, privilege escalation, and domain dominance. Countermeasures mapped to offensive tools from the AD Attack Architecture Map.</div>
+</div>
+
+<div class="details-grid">
+
+  <!-- CARD 1: Tiered Admin Model -->
+  <div class="detail-card border-cyan">
+    <span class="tag harden">HARDEN</span><span class="tag identity">IDENTITY</span>
+    <h3>Tiered Admin Model</h3>
+    <div class="card-sub">TIER 0/1/2 ISOLATION // SEPARATE ACCOUNTS // AUTH POLICY SILOS</div>
+    <div class="card-body">
+      <ul class="card-list">
+        <li><strong>Tier 0/1/2 isolation with separate admin accounts</strong> &mdash; dedicated admin accounts per tier (e.g., <code>T0-admin</code>, <code>T1-admin</code>). Never reuse credentials across tiers</li>
+        <li><strong>Enforce with GPO</strong> &mdash; Deny log on locally and Deny log on through Remote Desktop for cross-tier accounts on wrong-tier machines</li>
+        <li><strong>Authentication Policy Silos</strong> &mdash; (2012 R2+ DFL) bind Tier 0 accounts to Tier 0 machines only. Prevents cross-tier authentication at the protocol level</li>
+        <li><strong>Counters lateral movement chains</strong> &mdash; <code class="counter">PsExec</code>/<code class="counter">wmiexec</code>/<code class="counter">evil-winrm</code> credential reuse across tiers. Attacker with Tier 2 creds cannot reach DCs</li>
+        <li><strong>Prevents cascading compromise</strong> &mdash; Tier 2 workstation compromise cannot reach Tier 0 (DCs, ADFS, AAD Connect, PKI servers)</li>
+        <li><strong>AAD Connect server = Tier 0</strong> &mdash; MSOL_ account has DCSync-equivalent rights. Counters <code class="counter">secretsdump.py</code> targeting MSOL_ account for full domain compromise</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- CARD 2: LAPS, gMSA & Service Account Security -->
+  <div class="detail-card border-cyan">
+    <span class="tag harden">HARDEN</span><span class="tag cred">CREDENTIAL</span>
+    <h3>LAPS, gMSA &amp; Service Account Security</h3>
+    <div class="card-sub">LOCAL ADMIN ROTATION // MANAGED SERVICE ACCOUNTS // SPN AUDIT</div>
+    <div class="card-body">
+      <ul class="card-list">
+        <li><strong>Windows LAPS (Win11 22H2+)</strong> &mdash; encrypted passwords stored in AD/Entra ID. Counters <code class="counter">pyLAPS</code>, <code class="counter">goLAPS</code> LAPS password extraction</li>
+        <li><strong>Rotation every 24-72h</strong> &mdash; force rotation after each administrative use to limit exposure window</li>
+        <li><strong>gMSA for all services</strong> &mdash; 240-character auto-rotating passwords. Eliminates Kerberoasting via <code class="counter">GetUserSPNs.py</code>, <code class="counter">Rubeus kerberoast</code></li>
+        <li><strong>Audit all accounts with SPNs</strong> &mdash; run <code class="tool">Get-ADUser -Filter {ServicePrincipalName -like "*"}</code>. Migrate to gMSA or set 25+ char random passwords</li>
+        <li><strong>Counters targeted Kerberoasting</strong> &mdash; <code class="counter">targetedKerberoast.py</code> (GenericWrite to set SPN then Kerberoast the target)</li>
+        <li><strong>Disable local admin RID-500</strong> &mdash; where possible, disable the built-in Administrator account</li>
+        <li><strong>Monitor <code class="counter">pre2k</code></strong> &mdash; Pre-Windows 2000 computer account exploitation using predictable passwords</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- CARD 3: Kerberos Hardening -->
+  <div class="detail-card border-cyan">
+    <span class="tag harden">HARDEN</span><span class="tag policy">POLICY</span>
+    <h3>Kerberos Hardening</h3>
+    <div class="card-sub">AES-ONLY // FAST ARMORING // DELEGATION AUDIT // KRBTGT ROTATION</div>
+    <div class="card-body">
+      <ul class="card-list">
+        <li><strong>Disable RC4-HMAC</strong> &mdash; AES128+AES256 only. Counters Kerberoasting (hashcat mode 13100 for RC4). Microsoft killing RC4 in Kerberos by 2026</li>
+        <li><strong>Monitor Event 4769 TicketEncryptionType=0x17</strong> &mdash; any RC4 TGS request is suspicious and warrants investigation</li>
+        <li><strong>FAST (Kerberos Armoring)</strong> &mdash; protects AS-REQ/AS-REP exchanges. Counters <code class="counter">ASREPRoast</code> via <code class="counter">GetNPUsers.py</code></li>
+        <li><strong>Audit all delegation</strong> &mdash; <code>msDS-AllowedToDelegateTo</code> (constrained), <code>TRUSTED_FOR_DELEGATION</code> in UAC (unconstrained). Unconstrained on non-DC = critical finding. Counters <code class="counter">Rubeus monitor</code> TGT capture, S4U2Self+S4U2Proxy abuse</li>
+        <li><strong>Audit RBCD</strong> &mdash; <code>msDS-AllowedToActOnBehalfOfOtherIdentity</code>. Counters <code class="counter">rbcd.py</code>, <code class="counter">KrbRelayUp</code>, SPNless RBCD attacks</li>
+        <li><strong>Rotate krbtgt twice annually</strong> &mdash; with 12h gap between rotations. Counters <code class="counter">Golden Ticket</code> (forged TGT from krbtgt hash). After suspected compromise, rotate immediately</li>
+        <li><strong>Kerberoast honeypot</strong> &mdash; fake SPN account with 100+ char password. Alert on any 4769 targeting it. Set realistic <code>logonCount</code> and <code>lastLogonTimestamp</code> values &mdash; attackers check these to spot honeypots</li>
+        <li><strong>Counters <code class="counter">Diamond Ticket</code></strong> &mdash; modified legitimate TGT PAC; harder to detect than Golden Ticket. Monitor for PAC anomalies</li>
+        <li><strong>Counters <code class="counter">Sapphire Ticket</code></strong> &mdash; Diamond + S4U2Self + U2U for real PAC; even harder to detect. Focus on behavioral detection and anomalous service access patterns</li>
+        <li><strong>Counters <code class="counter">Timeroasting</code></strong> &mdash; novel NTP ms-SNTP computer hash extraction. Monitor unusual NTP authentication patterns on DCs</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- CARD 4: LDAP & NTLM Relay Prevention -->
+  <div class="detail-card border-cyan">
+    <span class="tag harden">HARDEN</span><span class="tag network">NETWORK</span>
+    <h3>LDAP &amp; NTLM Relay Prevention</h3>
+    <div class="card-sub">LDAP SIGNING // CHANNEL BINDING // COERCION DEFENSE // IPV6 HARDENING</div>
+    <div class="card-body">
+      <ul class="card-list">
+        <li><strong>Require LDAP signing on DCs</strong> &mdash; GPO <code>LDAP server signing requirements = Require signing</code></li>
+        <li><strong>LDAP channel binding = 2 (Always)</strong> &mdash; counters <code class="counter">ntlmrelayx</code> SMB-to-LDAP relay chains</li>
+        <li><strong>Enable LDAPS (port 636)</strong> &mdash; monitor Event 2889 for unsigned LDAP binds. Remediate all sources</li>
+        <li><strong>Client-side LDAP signing</strong> &mdash; on all domain-joined machines via GPO</li>
+        <li><strong>Counters coercion-to-relay chains</strong> &mdash; <code class="counter">PetitPotam</code> (MS-EFSR CVE-2021-36942) + <code class="counter">ntlmrelayx</code> to LDAP, <code class="counter">DFSCoerce</code> (MS-DFSNM) + RBCD, <code class="counter">ShadowCoerce</code> (MS-FSRVP), <code class="counter">PrinterBug</code>/<code class="counter">SpoolSample</code> (MS-RPRN)</li>
+        <li><strong>Counters <code class="counter">CVE-2025-33073</code></strong> &mdash; <code class="warn">NTLM Reflection (SMB to LDAPS relay bypassing both LDAP signing AND channel binding)</code>. Patch immediately</li>
+        <li><strong>Counters <code class="counter">mitm6</code></strong> &mdash; DHCPv6 poisoning to WPAD proxy to relay. Disable IPv6 if not needed, or deploy DHCPv6 Guard</li>
+        <li><strong>Counters WebDAV + coercion</strong> &mdash; HTTP-based relay with no signing. Disable <code>WebClient</code> service where not needed via GPO</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- CARD 5: Protected Users & ACL Hygiene -->
+  <div class="detail-card border-cyan">
+    <span class="tag harden">HARDEN</span><span class="tag identity">IDENTITY</span>
+    <h3>Protected Users &amp; ACL Hygiene</h3>
+    <div class="card-sub">PROTECTED USERS GROUP // ADMINSDHOLDER // ACL AUDIT // DELEGATION CLEANUP</div>
+    <div class="card-body">
+      <ul class="card-list">
+        <li><strong>Add ALL privileged accounts to Protected Users group</strong> &mdash; enforces: no NTLM, no DES/RC4, no delegation, no credential caching, 4h TGT lifetime</li>
+        <li><strong>Counters pass-the-hash</strong> &mdash; Protected Users members cannot authenticate via NTLM at all</li>
+        <li><strong>Counters credential caching</strong> &mdash; no cached logon credentials stored for Protected Users members</li>
+        <li><strong>Monitor AdminSDHolder modifications</strong> &mdash; ACL stamped to protected objects every 60 min. Attackers modify AdminSDHolder for persistent backdoor ACLs</li>
+        <li><strong>Audit ACLs with defensive tools</strong> &mdash; <code class="tool">BloodHound</code> (as defender!), <code class="tool">Invoke-ACLScanner</code>, <code class="tool">PingCastle</code>, <code class="tool">Purple Knight</code></li>
+        <li><strong>Focus on dangerous ACEs</strong> &mdash; GenericAll, WriteDACL, WriteOwner, GenericWrite, ForceChangePassword, AddMember, AddSelf &mdash; the full ACL abuse chain from the AD Attack Map</li>
+        <li><strong>Monitor for ACL manipulation tools</strong> &mdash; <code class="counter">owneredit.py</code> (ownership changes), <code class="counter">dacledit.py</code> (ACL modifications), <code class="counter">bloodyAD</code> object manipulation</li>
+        <li><strong>Reduce Domain Admins to 2-3 break-glass only</strong> &mdash; all other admin access via PIM or tiered delegation</li>
+        <li><strong>Counters <code class="counter">OUned Attack</code></strong> &mdash; WriteDACL on OU with inheritance grants control over all child objects. Audit OU ACLs for unexpected write permissions</li>
+        <li><strong>Counters <code class="counter">Walking Dead</code> / <code class="counter">LazarusWakeUp</code></strong> &mdash; re-enabling disabled accounts with residual ACLs. Monitor Event 4722 (account enabled). Clean up ACLs on disabled accounts before leaving them</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- CARD 6: ADCS Hardening (ESC1-ESC16) -->
+  <div class="detail-card border-cyan">
+    <span class="tag harden">HARDEN</span><span class="tag identity">IDENTITY</span>
+    <h3>ADCS Hardening (ESC1&ndash;ESC16)</h3>
+    <div class="card-sub">CERTIFICATE TEMPLATE LOCKDOWN // CA PERMISSIONS // ENROLLMENT RESTRICTIONS</div>
+    <div class="card-body">
+      <ul class="card-list">
+        <li><strong>ESC1</strong> &mdash; remove <code>CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT</code> from templates or restrict enrollment. #1 ADCS abuse vector. Counters <code class="counter">Certipy</code>, <code class="counter">Certify</code></li>
+        <li><strong>ESC2</strong> &mdash; remove Any Purpose / SubCA EKU from templates; these allow certificate use for any purpose</li>
+        <li><strong>ESC3</strong> &mdash; restrict enrollment agent enrollment to specific admins only</li>
+        <li><strong>ESC4</strong> &mdash; ACL on templates: only CA admins modify. Remove Authenticated Users write. Counters <code class="counter">Certipy</code> ESC4-to-ESC1 chain (modify template, 8h propagation)</li>
+        <li><strong>ESC6</strong> &mdash; disable <code>EDITF_ATTRIBUTESUBJECTALTNAME2</code>: run <code class="tool">certutil -setreg policy\EditFlags -EDITF_ATTRIBUTESUBJECTALTNAME2</code></li>
+        <li><strong>ESC7</strong> &mdash; restrict ManageCA / ManageCerts to CA admins only</li>
+        <li><strong>ESC8</strong> &mdash; disable HTTP web enrollment or enforce EPA. Counters NTLM relay to HTTP cert enrollment</li>
+        <li><strong>ESC9</strong> &mdash; require <code>CT_FLAG_NO_SECURITY_EXTENSION</code> is NOT set. Ensures SID is embedded in certificates</li>
+        <li><strong>ESC10</strong> &mdash; set <code>StrongCertificateBindingEnforcement = 2</code> (Full enforcement, not 0 or 1). Counters weak certificate mapping abuse</li>
+        <li><strong>ESC11</strong> &mdash; enable <code>IF_ENFORCEENCRYPTICERTREQUEST</code> on CA. Counters NTLM relay to RPC enrollment</li>
+        <li><strong>ESC13</strong> &mdash; audit <code>msDS-OIDToGroupLink</code> &mdash; issuance policy OID linked to AD group. Remove unnecessary links</li>
+        <li><strong>ESC14</strong> &mdash; audit <code>altSecurityIdentities</code> for explicit certificate mappings that shouldn't exist</li>
+        <li><strong>ESC15 (EKUwu, CVE-2024-49019)</strong> &mdash; audit Schema v1 templates: Application Policy injection allows EKU bypass. Update templates to Schema v2 or restrict enrollment</li>
+        <li><strong>ESC16</strong> &mdash; CA-level analog of ESC9. Ensure security extension is enforced at the CA level</li>
+        <li><strong>Regular auditing</strong> &mdash; run <code class="tool">PSPKIAudit</code>, <code class="tool">certipy find -vulnerable</code>, <code class="tool">Locksmith</code> regularly. Monitor Event 4887 for suspicious cert requests (SAN &ne; requestor UPN)</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- CARD 7: SCCM / MECM Hardening -->
+  <div class="detail-card border-cyan">
+    <span class="tag harden">HARDEN</span><span class="tag detect">DETECT</span>
+    <h3>SCCM / MECM Hardening</h3>
+    <div class="card-sub">NAA ELIMINATION // PXE HARDENING // CLIENT PUSH // TAKEOVER PREVENTION</div>
+    <div class="card-body">
+      <ul class="card-list">
+        <li><strong>Harden NAA (Network Access Account)</strong> &mdash; use Enhanced HTTP instead. Counters <code class="counter">SCCMDecryptor-BOF</code>, <code class="counter">SCCMSecrets.py</code> NAA credential extraction from policy bodies</li>
+        <li><strong>Disable PXE without a password</strong> &mdash; or use Enhanced HTTP. Counters <code class="counter">pxethief</code> PXE boot credential theft from TFTP media</li>
+        <li><strong>Restrict client push installation</strong> &mdash; counters SCCM ELEVATE attacks (client push coercion to relay for site server compromise)</li>
+        <li><strong>Harden SMS Provider access</strong> &mdash; restrict who can connect to the SMS Provider. Counters TAKEOVER 1-9 relay attacks against site systems</li>
+        <li><strong>Monitor enumeration tools</strong> &mdash; detect <code class="counter">sccmhunter</code>, <code class="counter">SharpSCCM</code> enumeration patterns in logs</li>
+        <li><strong>Restrict EXEC-1 and EXEC-2</strong> &mdash; app deployment (EXEC-1) and script execution (EXEC-2) restricted to authorized admins only</li>
+        <li><strong>Audit task sequence secrets</strong> &mdash; remove embedded credentials from task sequences and collection variables</li>
+        <li><strong>Counters full SCCM attack chain</strong> &mdash; CRED &rarr; ELEVATE &rarr; EXEC &rarr; TAKEOVER as documented in the AD Attack Map</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- CARD 8: Shadow Credentials, ADIDNS & Object Security -->
+  <div class="detail-card border-cyan">
+    <span class="tag harden">HARDEN</span><span class="tag identity">IDENTITY</span>
+    <h3>Shadow Credentials, ADIDNS &amp; Object Security</h3>
+    <div class="card-sub">KEYCREDENTIALLINK // DNS POISONING // DCSHADOW // SKELETON KEY // SID HISTORY</div>
+    <div class="card-body">
+      <ul class="card-list">
+        <li><strong>Monitor msDS-KeyCredentialLink modifications (Event 5136)</strong> &mdash; counters Shadow Credentials attack via <code class="counter">Certipy</code>, <code class="counter">keycred</code>. Jan 2026 patch broke, but bypass exists: CustomKeyInformation flags 0x02 + remove KeyApproximateLastLogonTimeStamp</li>
+        <li><strong>Protect ADIDNS</strong> &mdash; audit DNS record creation permissions. Counters <code class="counter">dnstool.py</code> ADIDNS poisoning, time bomb records, wildcard injection for MITM</li>
+        <li><strong>Monitor AD Recycle Bin restores (Event 5138)</strong> &mdash; counters restoration of deleted objects with preserved group memberships for unauthorized access</li>
+        <li><strong>DCShadow detection</strong> &mdash; alert on new <code>nTDSDSA</code> objects (rogue DC registration). Counters <code class="counter">Mimikatz lsadump::dcshadow</code> for stealthy replication-based persistence</li>
+        <li><strong>Skeleton Key detection</strong> &mdash; memory-only attack on DC LSASS. Detect via Kerberos encryption downgrade to RC4 or failed NTLM auths with master password pattern. Reboot DC clears it</li>
+        <li><strong>DSRM backdoor</strong> &mdash; monitor <code>DsrmAdminLogonBehavior</code> registry value (should not be 2). Counters Directory Services Restore Mode local admin backdoor on DCs</li>
+        <li><strong>Custom SSP detection</strong> &mdash; monitor for new Security Support Providers in <code>HKLM\SYSTEM\CurrentControlSet\Control\Lsa\Security Packages</code></li>
+        <li><strong>SID History audit</strong> &mdash; alert on <code>sIDHistory</code> attribute changes (Event 4765). Counters ExtraSID forest takeover attack for cross-domain privilege escalation</li>
+        <li><strong>Monitor for <code class="counter">BadSuccessor</code> (dMSA)</strong> &mdash; delegated Managed Service Account privesc on Windows Server 2025. <code class="counter">SharpSuccessor</code> PoC available</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<div class="separator"></div>
+
+<!-- ==================== SECTION 3: CREDENTIAL PROTECTION ==================== -->
+<div class="section-header">
+  <h2>03 // <span class="green">Credential Protection</span></h2>
+  <div class="section-desc">Credentials are the keys to the kingdom. VBS isolation, LSA protection, NTLM restriction, phishing-resistant MFA, and DPAPI hardening protect against the most common credential theft and replay attacks. Countermeasures mapped to credential dumping and relay tools from the AD Attack and Red Team Architecture Maps.</div>
+</div>
+
+<div class="details-grid">
+
+  <!-- CARD 1: Credential Guard & LSA Protection -->
+  <div class="detail-card border-green">
+    <span class="tag cred">CREDENTIAL</span><span class="tag endpoint">ENDPOINT</span>
+    <h3>Credential Guard &amp; LSA Protection</h3>
+    <div class="card-sub">VBS ISOLATION // RUNAS PPL // UEFI LOCK // LSASS DEFENSE</div>
+    <div class="card-body">
+      <ul class="card-list">
+        <li><strong>Credential Guard (VBS)</strong> &mdash; isolates LSASS secrets in virtualization-based security. NTLM hashes and TGTs inaccessible even to SYSTEM. Requires UEFI Secure Boot + TPM</li>
+        <li><strong>UEFI Lock</strong> &mdash; cannot be disabled remotely; requires physical access to the machine to turn off</li>
+        <li><strong>LSA Protection (RunAsPPL)</strong> &mdash; marks LSASS as Protected Process Light. Blocks unsigned code injection into LSASS</li>
+        <li><strong>Counters primary dump tools</strong> &mdash; <code class="counter">Mimikatz sekurlsa::logonpasswords</code>, <code class="counter">lsassy</code> (remote LSASS dump), <code class="counter">pypykatz</code> (offline parsing)</li>
+        <li><strong>Counters evasive dump techniques</strong> &mdash; <code class="counter">MultiDump</code> (LOLBin-style with argument spoofing), <code class="counter">GhostKatz</code>, <code class="counter">nanodump</code></li>
+        <li><strong>Counters WER abuse</strong> &mdash; <code class="counter">WSASS</code> (Windows Error Reporting abuse for LSASS dump)</li>
+        <li><strong>Counters clone+suspend</strong> &mdash; <code class="counter">LSASS clone via PssCaptureSnapshot</code> to clone LSASS, dump the clone process instead</li>
+        <li><strong>Counters raw hive extraction</strong> &mdash; <code class="counter">AxiomSecrets</code> (raw NTFS parsing of SAM/SYSTEM/SECURITY hives)</li>
+        <li><strong>BYOVD PPL bypass awareness</strong> &mdash; <code class="warn">Dellicious</code> (Dell BIOS driver), <code class="warn">PPLBlade</code>, <code class="warn">PPLdump</code>, <code class="warn">Sunder</code> rootkit can strip PPL. Deploy <code class="tool">Microsoft Vulnerable Driver Blocklist</code> via WDAC/HVCI</li>
+        <li><strong>Monitor for VM memory extraction</strong> &mdash; <code class="counter">physmem2profit</code> (VM snapshot .vmem + .vmsn), <code class="counter">Volumiser</code> VMDK clone. Restrict vSphere snapshot permissions</li>
+        <li><strong>Counters additional techniques</strong> &mdash; <code class="counter">SharpSAMDump</code> (in-memory SAM parsing), 7-Zip raw disk <code class="warn">\\.\PhysicalDrive0</code> (confirmed bypasses CrowdStrike 2025), drag-and-drop API bypass</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- CARD 2: NTLM Restriction & Relay Prevention -->
+  <div class="detail-card border-green">
+    <span class="tag cred">CREDENTIAL</span><span class="tag harden">HARDEN</span>
+    <h3>NTLM Restriction &amp; Relay Prevention</h3>
+    <div class="card-sub">NTLMV1 ELIMINATION // EPA // SMB SIGNING // COERCION CHAIN DEFENSE</div>
+    <div class="card-body">
+      <ul class="card-list">
+        <li><strong>Block NTLMv1 entirely</strong> &mdash; GPO <code>Send NTLMv2 only. Refuse LM &amp; NTLM</code>. NTLMv1 is trivially crackable via crack.sh to NT hash</li>
+        <li><strong>Audit NTLMv2 (Event 8004) before blocking</strong> &mdash; identify NTLM-dependent applications and migrate them first</li>
+        <li><strong>Restrict NTLM to allowlisted servers only</strong> &mdash; deny all NTLM authentication except to explicitly allowlisted servers</li>
+        <li><strong>EPA on all web services</strong> &mdash; IIS, ADFS, Exchange, web enrollment. Binds NTLM to TLS channel, preventing relay</li>
+        <li><strong>SMB signing everywhere + encryption</strong> &mdash; SMB 3.1.1 encryption on Server 2022+. Counters all SMB relay attacks</li>
+        <li><strong>Disable NTLM on DCs (ultimate goal)</strong> &mdash; the most impactful single hardening measure for relay prevention</li>
+        <li><strong>Counters full coercion chain</strong> &mdash; <code class="counter">PetitPotam</code> (MS-EFSR) &rarr; <code class="counter">ntlmrelayx</code> &rarr; LDAP &rarr; DCSync. Also: <code class="counter">SpoolSample</code>/<code class="counter">PrinterBug</code> (MS-RPRN), <code class="counter">DFSCoerce</code> (MS-DFSNM), <code class="counter">ShadowCoerce</code> (MS-FSRVP), <code class="counter">Coercer</code> (multi-protocol)</li>
+        <li><strong>Counters <code class="counter">Responder</code></strong> &mdash; LLMNR/NBT-NS/mDNS poisoning. Disable LLMNR via GPO, disable NBT-NS via DHCP/network adapter settings</li>
+        <li><strong>Counters <code class="counter">mitm6</code></strong> &mdash; DHCPv6 poisoning. Disable IPv6 where not needed, deploy DHCPv6 Guard on switches</li>
+        <li><strong>Counters <code class="counter">ntlm_theft</code></strong> &mdash; coercion files (LNK, SCF, URL, desktop.ini). Block outbound SMB (TCP 445) to internet at firewall</li>
+        <li><strong>Counters <code class="counter">CVE-2025-24071</code></strong> &mdash; .library-ms archive NTLM hash leak. Patch and block outbound SMB</li>
+        <li><strong>Counters <code class="counter">RemoteMonologue</code></strong> &mdash; DCOM-based Internal-Monologue NTLMv2 hash extraction without LSASS access. Restrict DCOM access via GPO</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- CARD 3: Passwordless & Phishing-Resistant MFA -->
+  <div class="detail-card border-green">
+    <span class="tag cred">CREDENTIAL</span><span class="tag identity">IDENTITY</span>
+    <h3>Passwordless &amp; Phishing-Resistant MFA</h3>
+    <div class="card-sub">FIDO2 // WHFB // PASSKEYS // NUMBER MATCHING // REMOTE CRED GUARD</div>
+    <div class="card-body">
+      <ul class="card-list">
+        <li><strong>FIDO2 security keys (YubiKey, Feitian)</strong> &mdash; cannot be phished, replayed, or MFA-fatigued. Counters <code class="counter">EvilGinx 3</code> AiTM phishing, <code class="counter">Modlishka</code>, <code class="counter">Muraena</code> reverse proxy phishing</li>
+        <li><strong>Windows Hello for Business (WHfB)</strong> &mdash; device-bound, TPM-protected credential. Cloud trust model recommended for hybrid environments</li>
+        <li><strong>Passkeys</strong> &mdash; FIDO2 without requiring a physical security key; platform authenticator based</li>
+        <li><strong>Authenticator with number matching</strong> &mdash; eliminates MFA fatigue attacks. Counters <code class="counter">m365-fatigue</code> MFA bombing tools</li>
+        <li><strong>Ban SMS/voice for admins</strong> &mdash; counters SIM-swap and SS7 interception attacks against admin accounts</li>
+        <li><strong>Remote Credential Guard for RDP</strong> &mdash; credentials never sent to remote host during RDP sessions. Counters credential harvesting from compromised RDP hosts</li>
+        <li><strong>Be aware: <code class="counter">GraphSpy</code> passkey persistence</strong> &mdash; can enroll passkeys as phishing-resistant MFA, counting as compliant authentication. Monitor new FIDO2/passkey registrations for admin accounts</li>
+        <li><strong>Be aware: WHfB registration abuse</strong> &mdash; can be abused for persistence via new key credential enrollment. Monitor Event 4624 with new WHfB key credential</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- CARD 4: DPAPI & Cached Credential Protection -->
+  <div class="detail-card border-green">
+    <span class="tag cred">CREDENTIAL</span><span class="tag harden">HARDEN</span>
+    <h3>DPAPI &amp; Cached Credential Protection</h3>
+    <div class="card-sub">DPAPI BACKUP KEY // WDIGEST // DCC2 CACHE // GPP // BROWSER CREDS</div>
+    <div class="card-body">
+      <ul class="card-list">
+        <li><strong>DPAPI backup key protection</strong> &mdash; restrict access to the DPAPI domain backup key. Counters <code class="counter">DonPAPI</code> (mass DPAPI extraction), <code class="counter">SharpDPAPI</code>, <code class="counter">dploot</code></li>
+        <li><strong>DPAPI extraction scope</strong> &mdash; these tools extract browser passwords, Wi-Fi PSKs, RDP saved credentials, OAuth tokens, certificate private keys</li>
+        <li><strong>Disable WDigest</strong> &mdash; ensure <code>UseLogonCredential=0</code> in registry. Counters WDigest plaintext password storage in memory</li>
+        <li><strong>DCC2 cached credentials</strong> &mdash; reduce cached logon count via GPO <code>Interactive logon: Number of previous logons to cache = 1</code> (or 0 for servers). Counters <code class="counter">Mimikatz lsadump::cache</code> (hashcat mode 2100)</li>
+        <li><strong>Protect GPP passwords</strong> &mdash; verify SYSVOL is clean of Groups.xml with cpassword (MS14-025). Run <code class="tool">Get-GPPPassword</code> to audit</li>
+        <li><strong>Monitor credential theft tools</strong> &mdash; <code class="counter">ThievingFox</code> credential harvesting, <code class="counter">BrowserSnatch</code>/<code class="counter">ChromeAlone</code>/<code class="counter">HackBrowserData</code> browser credential extraction, <code class="counter">cookie-monster BOF</code></li>
+        <li><strong>Restrict cmdkey stored credentials</strong> &mdash; clean up <code>Credential Manager</code> entries; audit for stored RDP/SMB credentials on workstations</li>
+        <li><strong>Protect sensitive files</strong> &mdash; audit access to <code class="warn">unattend.xml</code>, <code class="warn">web.config</code>, registry autologon values, scheduled task credentials</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<div class="separator"></div>
+
+<!-- ════════════════════════════════════════════════════════════════════
+         SECTION 04 — EDR & ENDPOINT HARDENING
+         ════════════════════════════════════════════════════════════════════ -->
+    <div class="section-header">
+      <h2>04 // <span class="red">EDR &amp; ENDPOINT HARDENING</span></h2>
+      <div class="section-desc">Attack Surface Reduction, application control, tamper protection, anti-injection defenses, and initial-access hardening across all managed endpoints.</div>
+    </div>
+
+    <div class="details-grid">
+
+      <!-- Card 1: ASR Rules -->
+      <div class="detail-card border-red">
+        <span class="tag endpoint">ENDPOINT</span><span class="tag policy">POLICY</span>
+        <h3>ASR Rules</h3>
+        <div class="card-sub">MDE // BLOCK EXECUTION // OFFICE HARDENING</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>Block executable content from email</strong> &mdash; <code>BE9BA2D9-53EA-4CDC-84E5-9B1EEEE46550</code></li>
+            <li><strong>Block Office creating executable content</strong> &mdash; <code>3B576869-A4EC-4529-8536-B80A7769E899</code>. Counters macro-based droppers, <code class="counter">vba2clr</code>, VBA-to-CLR chains</li>
+            <li><strong>Block Office creating child processes</strong> &mdash; <code>D4F940AB-401B-4EFC-AADC-AD5F3C50688A</code>. Stops cmd/powershell/mshta from Office. Counters <code class="counter">MacroPack Pro</code> WEAPONIZE_DOTNET delivery</li>
+            <li><strong>Block Office injecting into processes</strong> &mdash; <code>75668C1F-73B5-4CF0-BB93-3ECF5CB7CC84</code></li>
+            <li><strong>Block JS/VBS launching downloaded content</strong> &mdash; <code>D3E037E1-3EB8-44C8-A917-57927947596D</code>. Counters HTML smuggling chains (via <code class="counter">WALK</code>, <code class="counter">SilkWASM</code>)</li>
+            <li><strong>Block WMI/PSExec process creation</strong> &mdash; <code>D1E49AAC-8F56-4280-B9BA-993A6D77406C</code>. Counters <code class="counter">wmiexec</code>, <code class="counter">PsExec</code> lateral movement. <code class="warn">WARNING: may break SCCM</code></li>
+            <li><strong>Block credential stealing from LSASS</strong> &mdash; <code>9E6C4E1F-7D60-472F-BA1A-A39EF669E4B2</code>. Additional LSASS protection</li>
+            <li><strong>Block Win32 API calls from Office macros</strong> &mdash; <code>92E97FA1-2EDF-4476-BDD6-9DD0B4DDDC7B</code></li>
+            <li><strong>Block untrusted/unsigned processes from USB</strong> &mdash; <code>B2B3F03D-6A65-4F7B-A9C7-1C7EF74A9BA4</code></li>
+            <li><strong>Deployment strategy</strong> &mdash; deploy in Audit mode 2&ndash;4 weeks first, then switch to Block</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Card 2: WDAC & Application Control -->
+      <div class="detail-card border-red">
+        <span class="tag endpoint">ENDPOINT</span><span class="tag harden">HARDEN</span>
+        <h3>WDAC &amp; Application Control</h3>
+        <div class="card-sub">APPLICATION CONTROL // APPLOCKER // EXOTIC FORMAT DEFENSE</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>WDAC over AppLocker</strong> &mdash; kernel-enforced, cannot be bypassed by admin-level users. Counters AMSI bypass (patching <code class="counter">AmsiScanBuffer</code>), CLM bypass (<code class="counter">PSByPassCLM</code>), AppLocker bypass via whitelisted paths</li>
+            <li><strong>Recommended block rules</strong> &mdash; start with Microsoft recommended block rules, add custom allowlist</li>
+            <li><strong>DLL enforcement on Tier 0 systems</strong> &mdash; blocks DLL sideloading. Counters <code class="counter">DllShimmer</code>, <code class="counter">GimmeShelter</code>, <code class="counter">Spartacus</code> DLL/COM hijacking, Node.js <code>.node</code> sideloading, Godot <code>.pck</code> BYOI</li>
+            <li><strong>Script enforcement</strong> &mdash; WDAC enforces CLM for unsigned PowerShell. Counters <code class="counter">ShadowShell</code> (PowerShell without powershell.exe), <code class="counter">UnmanagedPowerShell</code>, <code class="counter">BOF.NET</code></li>
+            <li><strong>Block exotic formats</strong> &mdash; configure file association policies to block <code>.msc</code> files (counters <code class="counter">GrimResource</code> MMC XSS), <code>.cpl</code> files (counters SentinelOne bypass), <code>.hta</code> execution, <code>.wsh</code>/<code>.wsf</code> scripts</li>
+            <li><strong>Block <code>.winget</code> file execution</strong> &mdash; counters <code>.winget</code> DSC payload chain (no SmartScreen, no MOTW). Restrict <code>winget configure</code> via AppLocker/WDAC</li>
+            <li><strong>Block <code>msiexec</code> for non-admin users</strong> &mdash; counters MSI-based lateral movement and initial access (running DLLs via msiexec bypassed CrowdStrike)</li>
+            <li><strong>Chocolatey/package manager policy</strong> &mdash; restrict <code>choco install</code> and <code>winget install</code> to admin-approved packages. Counters <code class="counter">ChocoBonzer</code> (reflective DLL loader via Chocolatey)</li>
+            <li><strong>Smart App Control (SAC)</strong> &mdash; cloud intelligence blocks untrusted executables for standard users. <code class="warn">Be aware: BAT/CMD search order hijack bypasses SAC</code></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Card 3: Tamper Protection & EDR Resilience -->
+      <div class="detail-card border-red">
+        <span class="tag endpoint">ENDPOINT</span><span class="tag harden">HARDEN</span>
+        <h3>Tamper Protection &amp; EDR Resilience</h3>
+        <div class="card-sub">PREVENT EDR DISABLE // BYOVD DEFENSE // EDR HEALTH</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>Enable tamper protection</strong> &mdash; cloud-managed via MDE portal, not local GPO</li>
+            <li><strong>Monitor EDR health</strong> &mdash; alert on devices not reporting for &gt;24h. Counters EDR silencing techniques</li>
+            <li><strong>Vulnerable Driver Blocklist via WDAC/HVCI</strong> &mdash; blocks known BYOVD drivers. Counters <code class="counter">Sunder</code> rootkit (Lazarus-style), <code class="counter">TrueSightKiller</code>, <code class="counter">Dellicious</code> (Dell BIOS driver), <code class="counter">DriverJack</code>, <code class="counter">appid.sys</code> abuse, <code class="counter">PatchGuardEncryptorDriver</code></li>
+            <li><strong>Monitor for WDAC weaponization</strong> &mdash; attackers use <code class="counter">Krueger</code> to remotely deploy WDAC policies that block EDR drivers, then reboot. Alert on unexpected WDAC policy changes</li>
+            <li><strong>Monitor for <code class="counter">EDRSilencer</code></strong> &mdash; uses Windows Filtering Platform (WFP) to block EDR network communications. Alert on WFP filter rule creation</li>
+            <li><strong>Monitor for <code class="counter">EDR-Freeze</code></strong> &mdash; WerFaultSecure vulnerability to suspend EDR threads via <code>NtSuspendThread</code>. Alert on bulk thread suspension events</li>
+            <li><strong>Monitor for service account manipulation</strong> &mdash; attackers change EDR service from LocalSystem to low-priv via <code>sc config</code>. Alert on service account changes for security products</li>
+            <li><strong>Detect <code class="counter">WindowsDowndate</code></strong> &mdash; Windows Update hijack for downgrade attacks. Monitor for unexpected OS build regressions</li>
+            <li><strong>Additional counters</strong> &mdash; <code class="counter">ColdWer</code>, <code class="counter">Fairy-Law</code> (EDR process termination via BYOVD), <code class="counter">EDR-GhostLocker</code> (locks EDR driver files)</li>
+            <li><strong>Network Protection</strong> &mdash; block connections to known-malicious domains/IPs. Counters C2 callback attempts</li>
+            <li><strong>Automatic Attack Disruption</strong> &mdash; auto-contain compromised accounts, isolate devices, disable malicious OAuth apps. <code class="warn">Be aware: can also quarantine/contain AD accounts per MDE</code></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Card 4: Anti-Injection & Memory Defenses — NEW -->
+      <div class="detail-card border-red">
+        <span class="tag endpoint">ENDPOINT</span><span class="tag detect">DETECT</span>
+        <h3>Anti-Injection &amp; Memory Defenses</h3>
+        <div class="card-sub">PROCESS INJECTION // MEMORY SCANNING // BEHAVIORAL DETECTION</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>Monitor injection APIs</strong> &mdash; <code>CreateRemoteThread</code>, <code>QueueUserAPC</code>, <code>SetThreadContext</code> API calls from unexpected processes. Counters classic injection, APC injection (including <code class="counter">Early Bird</code> variant)</li>
+            <li><strong>Monitor direct syscall chains</strong> &mdash; <code>NtAllocateVirtualMemory</code> + <code>NtWriteVirtualMemory</code> + <code>NtCreateThreadEx</code> syscall chains. Counters direct/indirect syscalls via <code class="counter">SysWhispers3</code>, <code class="counter">HellsGate</code>, <code class="counter">HalosGate</code>, <code class="counter">TartarusGate</code></li>
+            <li><strong>Detect PPID spoofing</strong> &mdash; <code>PROC_THREAD_ATTRIBUTE_PARENT_PROCESS</code> abuse. Alert when parent-child process relationships don&rsquo;t match expected trees</li>
+            <li><strong>Detect Block DLLs mitigation flag</strong> &mdash; <code>PROC_THREAD_ATTRIBUTE_MITIGATION_POLICY</code> used to block EDR DLL injection into new processes</li>
+            <li><strong>Monitor RW&rarr;RX transitions</strong> &mdash; <code>VirtualProtect</code> RW&rarr;RX transitions in non-standard processes. Counters shellcode loaders, reflective loading (<code class="counter">BokuLoader</code>, <code class="counter">AceLDR</code>, <code class="counter">TitanLdr</code>)</li>
+            <li><strong>Monitor unsigned DLL loads</strong> &mdash; unsigned DLL loads in sensitive processes. Counters DLL sideloading, <code class="counter">DllShimmer</code>, COM hijacking</li>
+            <li><strong>Threadless injection defense</strong> &mdash; hook-based injection into long-lived processes (<code>splwow64.exe</code>, <code>BdeUISrv.exe</code>). Monitor for API hook modifications in target processes</li>
+            <li><strong>Advanced injection counters</strong> &mdash; <code class="counter">PoolParty</code>/<code class="counter">PoolPartyBof</code> (thread pool injection), <code class="counter">Voidgate</code> (per-instruction decryption), <code class="counter">Dirty Vanity</code> (process forking via <code>RtlCreateProcessReflection</code>), <code class="counter">Caro-Kann</code> (kernel memory scan avoidance)</li>
+            <li><strong>Memory scanning solutions</strong> &mdash; deploy <code class="tool">Moneta</code> (testing), <code class="tool">hollows_hunter</code> (scanning). Look for unbacked executable memory, modified PE headers, floating code</li>
+            <li><strong>Sleep obfuscation awareness</strong> &mdash; <code class="warn">Be aware:</code> <code class="counter">Ekko</code> (timer queue ROP chain), <code class="counter">Foliage</code> (APC-based), <code class="counter">Deathsleep</code> (unmaps implant memory), <code class="counter">KrakenMask</code>, GPU VRAM sleep (not scanned by any EDR)</li>
+            <li><strong>Call stack spoofing awareness</strong> &mdash; <code class="warn">Be aware:</code> <code class="counter">ThreadStackSpoofer</code>, <code class="counter">SilentMoonwalk</code>, <code class="counter">Unwinder</code>. Deploy stack-based behavioral detection where available</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Card 5: MOTW, SmartScreen & Initial Access Hardening — NEW -->
+      <div class="detail-card border-red">
+        <span class="tag endpoint">ENDPOINT</span><span class="tag policy">POLICY</span>
+        <h3>MOTW, SmartScreen &amp; Initial Access Hardening</h3>
+        <div class="card-sub">MARK-OF-THE-WEB // HTML SMUGGLING // FILE FORMAT DEFENSE</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>MOTW enforcement</strong> &mdash; ensure Group Policy does not disable MOTW checking. Counters ISO/VHD container bypass (legacy pre-patch), WebDAV bypass</li>
+            <li><strong>MOTW bypass awareness</strong> &mdash; <code class="warn">Be aware:</code> ADS bypass (nested ADS streams), RAR file type gaps (WinRAR does NOT apply MOTW to XLL, JS, URL, ClickOnce, IQY, CPL, WSF, CHM), <code>.winget</code> files (MOTW not applied), ASD files (Office AutoRecover strips MOTW)</li>
+            <li><strong>Block polyglot LNK techniques</strong> &mdash; LNK+VBS, LNK+ZIP, LNK+MSHTA polyglots. Counters <code class="counter">DarkLnk</code>, <code class="counter">LNKUp</code>, <code class="counter">LNKSmuggler</code>. Monitor for LNK files with suspiciously large sizes (appended payloads)</li>
+            <li><strong>HTML smuggling defense</strong> &mdash; block JavaScript blob downloads in corporate proxy/email gateway. Counters <code class="counter">WALK</code> (Rust-WASM), <code class="counter">SilkWASM</code> (Go-WASM), SVG smuggling, Webpack/TypeScript bloated smuggling</li>
+            <li><strong>Block <code>.pif</code> files</strong> &mdash; renamed EXEs with always-hidden extension (1 of 16 Windows hidden extension types)</li>
+            <li><strong>Block <code>.suo</code> files in email</strong> &mdash; Visual Studio Solution User Options execute code on project open (used by DPRK)</li>
+            <li><strong>Monitor for ClickOnce execution</strong> &mdash; <code>.application</code> execution deploys .NET executables from URL via legitimate <code>dfsvc.exe</code></li>
+            <li><strong>Corrupted DOCM technique</strong> &mdash; first bytes corrupted to bypass spam filters, Word auto-recovery opens. Ensure email gateway inspects recovered documents</li>
+            <li><strong>Block developer-targeted attacks</strong> &mdash; warn on <code>cargo build</code> from untrusted repos (malicious <code>build.rs</code>), Visual Studio project attacks (<code class="counter">EvilSln</code>), VS Code extension loading abuse</li>
+            <li><strong>Disable Quick Assist</strong> &mdash; if not needed. Used by Black Basta for initial access via social engineering</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="separator"></div>
+
+    <!-- ════════════════════════════════════════════════════════════════════
+         SECTION 05 — DETECTION ENGINEERING
+         ════════════════════════════════════════════════════════════════════ -->
+    <div class="section-header">
+      <h2>05 // <span class="red">DETECTION ENGINEERING</span></h2>
+      <div class="section-desc">Sigma/KQL detections mapped to offensive techniques, honey tokens and deception, MDE custom rules, and OPSEC-aware detection for sophisticated adversaries.</div>
+    </div>
+
+    <div class="details-grid">
+
+      <!-- Card 1: Critical Sigma / KQL Detections -->
+      <div class="detail-card border-orange">
+        <span class="tag detect">DETECT</span><span class="tag policy">POLICY</span>
+        <h3>Critical Sigma / KQL Detections</h3>
+        <div class="card-sub">ATTACK-MAPPED DETECTIONS // CROSS-REFERENCED TO OFFENSIVE MAPS</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>DCSync</strong> &mdash; Event 4662 with properties <code>{1131f6aa-9c07-11d1-f79f-00c04fc2dcd2}</code> from non-DC source. Counters <code class="counter">secretsdump.py</code>, <code class="counter">Mimikatz lsadump::dcsync</code>, <code class="counter">DSInternals</code>. <code class="warn">Be aware: DCSync from DC machine account ($) may evade Elastic rules</code></li>
+            <li><strong>Kerberoasting</strong> &mdash; Event 4769 TicketEncryptionType=0x17 (RC4). High volume from single source = <code class="counter">GetUserSPNs.py</code>, <code class="counter">Rubeus kerberoast</code>. <code class="warn">Be aware: AES-256 (etype 17/18) Kerberoasting evades RC4-focused rules</code> &mdash; monitor volume of TGS requests per source</li>
+            <li><strong>ASREPRoast</strong> &mdash; Event 4768 PreAuthType=0. Counters <code class="counter">GetNPUsers.py</code></li>
+            <li><strong>Shadow Credentials</strong> &mdash; Event 5136 on <code>msDS-KeyCredentialLink</code> attribute modification. Counters <code class="counter">Certipy</code>, <code class="counter">keycred</code>, <code class="counter">Whisker</code></li>
+            <li><strong>RBCD modification</strong> &mdash; Event 4742/5136 on <code>msDS-AllowedToActOnBehalfOfOtherIdentity</code>. Counters <code class="counter">rbcd.py</code>, <code class="counter">KrbRelayUp</code></li>
+            <li><strong>Golden Ticket</strong> &mdash; Event 4769 with anomalous TGT lifetime (&gt;10h) or domain mismatch. Diamond/Sapphire tickets are harder &mdash; focus on behavioral patterns</li>
+            <li><strong>Pass-the-Hash</strong> &mdash; Event 4624 LogonType 9 (NewCredentials) + 4648 from unexpected sources. NTLMv2 workstation-to-workstation = suspicious</li>
+            <li><strong>ADCS abuse</strong> &mdash; Event 4887 where SAN &ne; requestor UPN. Detect ESC1/ESC6 exploitation. Monitor template modifications for ESC4 chain</li>
+            <li><strong>Service creation</strong> &mdash; Event 7045 for PsExec (PSEXESVC), <code class="counter">SCShell</code> (modifies existing service binary path via ChangeServiceConfigA &mdash; no 7045, port 135 only)</li>
+            <li><strong>Scheduled task abuse</strong> &mdash; Event 4698 with suspicious actions. <code class="counter">atexec</code> uses randomized task names. <code class="counter">PhantomTask</code> creates tasks invisible to schtasks/Task Scheduler GUI &mdash; detect via registry monitoring</li>
+            <li><strong>LDAP enumeration</strong> &mdash; Event 1644 (expensive search logging). <code class="counter">SharpHound</code>/<code class="counter">bloodhound-python</code> generates hundreds of queries in seconds. <code class="warn">Be aware: <code class="counter">SOAPhound</code> uses ADWS port 9389 instead of LDAP</code> &mdash; enable ADWS auditing</li>
+            <li><strong>Machine account creation</strong> &mdash; Event 5137 for new computer objects. Counters <code class="counter">addcomputer.py</code> for RBCD setup</li>
+            <li><strong>SPN modification</strong> &mdash; Event 5136 on servicePrincipalName. Counters targeted Kerberoasting via <code class="counter">targetedKerberoast.py</code></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Card 2: Honey Tokens & Deception -->
+      <div class="detail-card border-orange">
+        <span class="tag deception">DECEPTION</span><span class="tag detect">DETECT</span>
+        <h3>Honey Tokens &amp; Deception</h3>
+        <div class="card-sub">CANARY ACCOUNTS // FAKE SPNS // DECOY FILES // CANARY DETECTION AWARENESS</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>Kerberoast canary</strong> &mdash; fake SPN account with 100+ char password. ANY TGS request = active attacker. Set realistic <code>logonCount</code> and <code>lastLogonTimestamp</code> &mdash; attackers check these to detect honeypots</li>
+            <li><strong>Honey admin account</strong> &mdash; looks like DA but has NO permissions. Alert on any auth attempt</li>
+            <li><strong>Canary files</strong> &mdash; <code>passwords.xlsx</code>, <code>network_diagram.vsd</code> on shares. Monitor Event 4663</li>
+            <li><strong>DNS canary</strong> &mdash; tempting hostnames (backup-dc01, nas-finance) pointing to monitored IP with no services</li>
+            <li><strong>Fake creds in LSASS</strong> &mdash; via <code class="tool">HoneyCreds</code>. Attacker dumps LSASS, uses fake creds, triggers alert</li>
+            <li><strong>Canary detection awareness</strong> &mdash; <code class="warn">IMPORTANT: attackers are canary-aware.</code> <code class="counter">IndicatorOfCanary</code> tool detects canary tokens. ProjFS detection (<code>PrjGetOnDiskFileState</code> API) detects Thinkst canarytokens. AWS canary evasion exists (spoofed fake events). Cortex creates fake data (hooks samcli.dll)</li>
+            <li><strong>Counter canary detection</strong> &mdash; use canaries that don&rsquo;t rely on ProjFS, vary canary implementations, use server-side detection (LDAP query monitoring, Kerberos ticket monitoring) that can&rsquo;t be detected client-side</li>
+            <li><strong>Deploy at scale</strong> &mdash; <code class="tool">Thinkst Canary</code>, <code class="tool">SentinelOne Hologram</code>, <code class="tool">CounterCraft</code>, or manual canaries</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Card 3: MDE Custom Detection & Threat Hunting -->
+      <div class="detail-card border-orange">
+        <span class="tag detect">DETECT</span><span class="tag endpoint">ENDPOINT</span>
+        <h3>MDE Custom Detection &amp; Threat Hunting</h3>
+        <div class="card-sub">KQL RULES // INJECTION DETECTION // C2 HUNTING</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>Process injection</strong> &mdash; <code>DeviceEvents | where ActionType in ("CreateRemoteThreadApiCall", "QueueUserApcRemoteApiCall", "SetThreadContextRemoteApiCall") | where InitiatingProcessFileName !in ("csrss.exe", "lsass.exe", "services.exe")</code></li>
+            <li><strong>LSASS access</strong> &mdash; <code>DeviceEvents | where ActionType == "OpenProcessApiCall" | where FileName == "lsass.exe" | where InitiatingProcessFileName !in ("csrss.exe","wmiprvse.exe","MsMpEng.exe")</code></li>
+            <li><strong>Suspicious PowerShell</strong> &mdash; hunt for <code>-enc</code>, <code>FromBase64String</code>, <code>IEX</code>, <code>Invoke-Expression</code>, <code>downloadstring</code>. Counters encoded PowerShell loaders</li>
+            <li><strong>LOLBin detection</strong> &mdash; certutil decode, mshta remote content, <code>regsvr32 /s /n /u /i:http</code>, msbuild inline tasks, <code>wmic process call create</code>, <code>forfiles</code>, <code>IExpress.exe</code>. Each from the Red Team Map LOLBin arsenal</li>
+            <li><strong>Scheduled hunting (weekly)</strong> &mdash; unusual service installations, new scheduled tasks, registry Run key modifications, unsigned DLL loads, named pipe creation (C2 indicators), DNS query anomalies</li>
+            <li><strong>C2 beaconing detection</strong> &mdash; look for regular interval HTTP/HTTPS connections with jitter. Hunt for JA3/JARM fingerprints matching known C2 frameworks (<code class="counter">Cobalt Strike</code>, <code class="counter">Sliver</code>, <code class="counter">Mythic</code>, <code class="counter">Havoc</code>, <code class="counter">Brute Ratel</code>). <code class="warn">Be aware: attackers use nginx/Apache proxies to mitigate JA3/JARM fingerprinting</code></li>
+            <li><strong>DNS exfiltration detection</strong> &mdash; high volume of DNS TXT queries or unusual subdomain lengths. Counters <code class="counter">dnscat2</code>, <code class="counter">iodine</code>, DoH (DNS-over-HTTPS) exfil channels</li>
+            <li><strong>Custom IOC management</strong> &mdash; STIX/TAXII feeds via Sentinel TI connector. Feed threat intel IOCs automatically</li>
+            <li><strong>Hunt for COM hijacking persistence</strong> &mdash; monitor HKCU CLSID overrides, TypeLib hijacking in <code>HKCU\Software\Classes\TypeLib\{GUID}</code></li>
+            <li><strong>Hunt for WMI event subscriptions</strong> &mdash; <code>Get-WMIObject -Namespace root/Subscription -Class __EventFilter</code> &mdash; counters fileless WMI persistence (<code class="counter">SharpEventPersist</code>)</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Card 4: OPSEC-Aware Detection — NEW -->
+      <div class="detail-card border-orange">
+        <span class="tag detect">DETECT</span><span class="tag harden">HARDEN</span>
+        <h3>OPSEC-Aware Detection</h3>
+        <div class="card-sub">DETECTING QUIET ATTACKERS // EVASION-AWARE RULES</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>SOAPhound detection</strong> &mdash; monitor ADWS (port 9389) access patterns. Most SOC rules monitor LDAP (389/636) but <code class="counter">SOAPhound</code> uses SOAP/ADWS to bypass LDAP-based MDI detection. Enable ADWS auditing</li>
+            <li><strong>ldapx detection</strong> &mdash; <code class="counter">ldapx</code> acts as LDAP proxy stripping suspicious attributes before MDI sensors. Detect by comparing LDAP query results from different vantage points, or monitor for LDAP proxy indicators</li>
+            <li><strong>Diamond Ticket detection</strong> &mdash; harder than Golden Ticket since it modifies a legitimate TGT. Focus on PAC anomalies, unusual privilege escalation patterns after TGT issuance</li>
+            <li><strong>Stealthy Kerberoast detection</strong> &mdash; when attackers request AES-256 (etype 17/18) instead of RC4, traditional rules miss them. Monitor total TGS request volume per source regardless of encryption type</li>
+            <li><strong>DCSync timing detection</strong> &mdash; attackers execute during scheduled AD replication windows to blend in. Correlate replication requests with actual replication schedule</li>
+            <li><strong>SCShell detection</strong> &mdash; modifies existing service binary path (no Event 7045). Monitor for <code>ChangeServiceConfigA</code> calls and Event 4657 (registry value modification) on service ImagePath</li>
+            <li><strong>CrowdStrike time desync awareness</strong> &mdash; attackers manipulate system clock to make events disappear from EDR console. Monitor for system clock changes (W32Time events, Event 1) on endpoints</li>
+            <li><strong>MDE emulator detection</strong> &mdash; attackers detect Defender sandbox via <code>MpSomeSandboxOnlyFunction</code> resolve or fake process enumeration. Layer detection with cloud-based detonation</li>
+            <li><strong>Silverfort bypass awareness</strong> &mdash; <code class="tool">Silverfort</code> provides MFA across all protocols via DC agent. Attackers are aware of it &mdash; look for Silverfort-evasion indicators</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="separator"></div>
+
+    <!-- ════════════════════════════════════════════════════════════════════
+         SECTION 06 — NETWORK SEGMENTATION
+         ════════════════════════════════════════════════════════════════════ -->
+    <div class="section-header">
+      <h2>06 // <span class="red">NETWORK SEGMENTATION</span></h2>
+      <div class="section-desc">Privileged access workstations, SMB hardening, firewall tiering, and advanced lateral movement prevention across network boundaries.</div>
+    </div>
+
+    <div class="details-grid">
+
+      <!-- Card 1: PAW / SAW Architecture -->
+      <div class="detail-card border-purple">
+        <span class="tag network">NETWORK</span><span class="tag harden">HARDEN</span>
+        <h3>PAW / SAW Architecture</h3>
+        <div class="card-sub">PRIVILEGED ACCESS WORKSTATIONS // ZERO TRUST ADMIN</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>Dedicated hardware for Tier 0 admin</strong> &mdash; no internet, no email, no LOB apps</li>
+            <li><strong>PAW compliance</strong> &mdash; Intune-managed, BitLocker, WDAC, Credential Guard. CA policy: require compliant device for admin role activation</li>
+            <li><strong>No internet from PAW subnet</strong> &mdash; block all except Windows Update and MDE endpoints. Only allow access to Tier 0 resources (DCs, ADFS, PKI, AAD Connect, admin portals)</li>
+            <li><strong>Clean source principle</strong> &mdash; Autopilot with dedicated profile, never from standard golden image</li>
+            <li><strong>Physical security</strong> &mdash; locked area, USB/boot restrictions, BIOS password, Secure Boot</li>
+            <li><strong>Counters credential theft from admin sessions</strong> &mdash; attackers target admin workstations for high-value credentials. Isolated PAWs contain the blast radius</li>
+            <li><strong>Device impersonation awareness</strong> &mdash; <code class="warn">Be aware:</code> attackers use <code class="counter">fakeprinter</code> to make attack boxes appear as HP printers on the network. Monitor for new devices on admin VLANs</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Card 2: SMB Hardening & Relay Prevention -->
+      <div class="detail-card border-purple">
+        <span class="tag network">NETWORK</span><span class="tag harden">HARDEN</span>
+        <h3>SMB Hardening &amp; Relay Prevention</h3>
+        <div class="card-sub">SMB SIGNING // ENCRYPTION // RELAY DEFENSE</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>Require SMB signing everywhere</strong> &mdash; GPO. Counters NTLM relay via SMB &mdash; <code class="counter">ntlmrelayx</code>, <code class="counter">PetitPotam</code> chains</li>
+            <li><strong>SMB encryption (3.1.1)</strong> &mdash; on Server 2022+ / Win11</li>
+            <li><strong>Disable SMBv1</strong> &mdash; vulnerable to EternalBlue-class attacks, no signing enforcement</li>
+            <li><strong>Block SMB (TCP 445) outbound to internet</strong> &mdash; counters NTLM credential theft via UNC paths in phishing, <code class="counter">ntlm_theft</code> files (LNK, SCF, URL, desktop.ini), <code class="counter">CVE-2025-24071</code> (.library-ms hash leak)</li>
+            <li><strong>Restrict anonymous SMB access</strong> &mdash; prevent null session enumeration</li>
+            <li><strong>Block workstation-to-workstation SMB</strong> &mdash; Windows Firewall inbound TCP 445 block on all workstations (allow only from admin subnets). This single rule disrupts most <code class="counter">PsExec</code>, <code class="counter">smbexec</code>, <code class="counter">Invoke-SMBRemoting</code> lateral movement</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Card 3: Firewall Tiering & Service Hardening -->
+      <div class="detail-card border-purple">
+        <span class="tag network">NETWORK</span><span class="tag policy">POLICY</span>
+        <h3>Firewall Tiering &amp; Service Hardening</h3>
+        <div class="card-sub">TIER BOUNDARIES // HOST FIREWALL // SERVICE LOCKDOWN</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>Tier boundary ACLs</strong> &mdash; Tier 2&rarr;Tier 0 DENY ALL, Tier 2&rarr;Tier 1 specific app ports only, Tier 1&rarr;Tier 0 management ports from jump servers only</li>
+            <li><strong>Host-based Windows Firewall</strong> &mdash; DO NOT disable. Block RDP/WinRM/SMB from non-admin subnets on workstations</li>
+            <li><strong>RDP through jump server / RDP Gateway only</strong> &mdash; NLA required. Counters <code class="counter">SharpRDP</code> (programmatic keystrokes), <code class="counter">HiddenDesktop</code> (HVNC for CS), RDP session hijacking (<code>tscon</code>). <code class="warn">Restrict RDP Restricted Admin mode</code> &mdash; while it prevents credential caching, it also enables pass-the-hash RDP</li>
+            <li><strong>WinRM lockdown</strong> &mdash; disable on workstations, restrict to management subnets on servers. Counters <code class="counter">evil-winrm</code>, <code class="counter">bof-winrm-client</code>, <code class="counter">WinRM Plugin Abuse</code></li>
+            <li><strong>DNS sinkhole</strong> &mdash; redirect known-malicious domains to monitored IP. Alert on resolution attempts</li>
+            <li><strong>Disable Print Spooler service</strong> &mdash; on servers that don&rsquo;t need printing. Counters <code class="counter">PrinterBug</code>/<code class="counter">SpoolSample</code> coercion (MS-RPRN). Critical on DCs</li>
+            <li><strong>Disable WebClient service</strong> &mdash; where not needed. Counters WebDAV-based coercion and NTLM relay (HTTP-based, no signing required)</li>
+            <li><strong>Block RPC high ports from workstations</strong> &mdash; counters <code class="counter">atexec-pro</code> (brute-force RPC high ports when 445/135 blocked), <code class="counter">wmiexec-Pro</code> (port 135 only)</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Card 4: DCOM & Advanced Lateral Movement Prevention — NEW -->
+      <div class="detail-card border-purple">
+        <span class="tag network">NETWORK</span><span class="tag detect">DETECT</span>
+        <h3>DCOM &amp; Advanced Lateral Movement Prevention</h3>
+        <div class="card-sub">DCOM HARDENING // MSSQL // LATERAL MOVEMENT DETECTION</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>Restrict DCOM activation</strong> &mdash; counters <code class="counter">MMC20.Application</code> (ExecuteShellCommand), <code class="counter">ShellWindows</code>, <code class="counter">ShellBrowserWindow</code>, <code class="counter">Excel.Application</code> (RegisterXLL/DDEInitiate), <code class="counter">Outlook.Application</code> DCOM chains</li>
+            <li><strong>Advanced DCOM counters</strong> &mdash; <code class="counter">GoExec</code> (DCOM htafile + urlmon JScript), <code class="counter">BitlockMove</code> (Bitlocker DCOM + COM Hijacking), <code class="counter">DCOMRunAs</code> (DCOM DLL hijacking), fileless DCOM (Forshaw research)</li>
+            <li><strong>SessionHop defense</strong> &mdash; counters <code class="counter">SessionHop</code> (COM-based cross-session injection, Session 0 to interactive sessions). Monitor for cross-session COM activation</li>
+            <li><strong>MSSQL hardening</strong> &mdash; disable <code>xp_cmdshell</code>, restrict <code>sp_OACreate</code>, audit linked servers (remove unnecessary links), limit <code>EXECUTE AS LOGIN = 'sa'</code>. Counters MSSQL linked server lateral movement chains, CLR assembly injection</li>
+            <li><strong>Monitor for <code class="counter">SCShell</code></strong> &mdash; fileless lateral movement via <code>ChangeServiceConfigA</code> (port 135 only, no Event 7045). XOR encrypted, PtH support. Detect via service ImagePath registry changes</li>
+            <li><strong>Monitor for <code class="counter">TaskHound</code></strong> &mdash; scheduled task enumeration and weaponization for lateral movement. Alert on remote scheduled task modifications</li>
+            <li><strong>Named pipe monitoring</strong> &mdash; counters <code class="counter">Invoke-SMBRemoting</code> (interactive shell over Named Pipes, fileless). Monitor named pipe creation events (Sysmon 17/18)</li>
+            <li><strong>Block Bluetooth attack surface</strong> &mdash; where not needed. Counters <code class="counter">BlueDucky</code> (0-click Bluetooth pairing exploit), <code class="counter">BLE C2</code> (GATT/GAP protocol C2 channel)</li>
+            <li><strong>VPN bypass monitoring</strong> &mdash; <code class="counter">TunnelVision</code> (DHCP manipulation) bypasses VPN tunnels. Ensure VPN clients are hardened against DHCP-based attacks</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="separator"></div>
+
+<!-- ============================================================ -->
+<!-- SECTION 07: AZURE & CLOUD SECURITY                          -->
+<!-- ============================================================ -->
+
+<div class="section-header">
+  <h2>07 // <span class="pink">Azure &amp; Cloud</span> Security</h2>
+  <div class="section-desc">Sentinel SIEM, diagnostic settings, hybrid identity security, and multi-cloud defense to counter cloud attack techniques from the offensive maps.</div>
+</div>
+
+<div class="details-grid">
+
+    <div class="detail-card border-pink">
+        <span class="tag cloud">cloud</span><span class="tag detect">detect</span>
+        <h3>Microsoft Sentinel Configuration</h3>
+        <div class="card-sub">WORKSPACE // CONNECTORS // ANALYTICS // AUTOMATION</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>Single workspace</strong> &mdash; recommended for most orgs. Multi-workspace only for data residency or regulatory requirements</li>
+            <li><strong>Essential connectors</strong> &mdash; Entra ID (ALL log categories: <code>AuditLogs</code>, <code>SignInLogs</code>, <code>NonInteractiveUserSignInLogs</code>, <code>ServicePrincipalSignInLogs</code>, <code>ManagedIdentitySignInLogs</code>, <code>ProvisioningLogs</code>, <code>ADFSSignInLogs</code>, <code>RiskyUsers</code>, <code>UserRiskEvents</code>), M365 Defender, Azure Activity, Identity Protection, Defender for Cloud, Syslog, Windows Security Events via AMA, DNS logs</li>
+            <li><strong>Fusion rules</strong> &mdash; enable for multi-stage attack detection across data sources</li>
+            <li><strong>Custom KQL analytics</strong> &mdash; build detections for attacks from offensive maps: <code class="counter">GraphSpy</code> app registration activity, device code phishing flows, unusual <code class="counter">ROADtools</code>/<code class="counter">ROADrecon</code> API usage, <code class="counter">APEX</code> post-exploitation patterns</li>
+            <li><strong>SOAR playbooks</strong> &mdash; auto-isolate device on high-severity EDR alert, auto-disable user on confirmed credential compromise, auto-enrich alerts with TI</li>
+            <li><strong>Data retention</strong> &mdash; 90 days interactive (minimum), archive 1&ndash;2 years. <code>SecurityEvent</code> and <code>SigninLogs</code> = longest retention</li>
+            <li><strong>Watchlists</strong> &mdash; Tier 0 accounts, PAW devices, known-good service accounts, external IP ranges. Reduce false positives by excluding known-good activity</li>
+            <li><strong>Monitor for <code class="counter">RedELK</code></strong> &mdash; Red Team's SIEM for operational logging. If detected during IR, indicates coordinated red team/threat actor operation</li>
+          </ul>
+        </div>
+    </div>
+
+    <div class="detail-card border-pink">
+        <span class="tag cloud">cloud</span><span class="tag identity">identity</span>
+        <h3>Azure AD Connect / Hybrid Identity Security</h3>
+        <div class="card-sub">HYBRID IDENTITY // MSOL ACCOUNT // PTA // GOLDEN SAML DEFENSE</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>AAD Connect server = Tier 0</strong> &mdash; MSOL_ account has DCSync-equivalent rights. Counters <code class="counter">secretsdump.py</code> targeting MSOL_ for full domain hash dump, <code class="counter">AADInternals</code> exploitation</li>
+            <li><strong>MSOL_ permissions</strong> &mdash; limit to minimum required per sync feature in use</li>
+            <li><strong>PHS preferred over PTA</strong> &mdash; PTA agents on-prem can be backdoored. Counters <code class="counter">AADInternals</code> PTA backdoor (accept any password). If using PTA, monitor agent health and integrity</li>
+            <li><strong>Golden SAML defense</strong> &mdash; protect ADFS token-signing certificate. Store in HSM if possible. Monitor for ADFS config changes. Counters forged SAML tokens that grant access to any federated service</li>
+            <li><strong>MSOL_ sign-in monitoring</strong> &mdash; should only authenticate programmatically from Connect server. Alert on interactive logon</li>
+            <li><strong>Password writeback</strong> &mdash; exclude Tier 0 admin OUs from writeback scope. Counters cloud-to-on-prem privilege escalation</li>
+            <li><strong>PRT (Primary Refresh Token) protection</strong> &mdash; enable token protection in CA policies. Monitor for PRT extraction tools: <code class="counter">ROADtools roadtoken</code>, <code class="counter">aadprt BOF</code>, <code class="counter">SeamlessPass</code>. PRT = cloud equivalent of TGT</li>
+            <li><strong>Seamless SSO defense</strong> &mdash; protect <code>AZUREADSSOACC$</code> computer account hash. If compromised, attacker forges Kerberos Silver Ticket &rarr; Azure access token via DesktopSsoToken. Counters <code class="counter">SeamlessPass</code>, <code class="counter">AAD BOFs</code></li>
+            <li><strong>Entra Metaverse protection</strong> &mdash; monitor Azure AD Connect Metaverse database for unauthorized manipulation</li>
+          </ul>
+        </div>
+    </div>
+
+    <div class="detail-card border-pink">
+        <span class="tag cloud">cloud</span><span class="tag harden">harden</span>
+        <h3>Azure Resource &amp; Multi-Cloud Hardening</h3>
+        <div class="card-sub">KEY VAULT // STORAGE // MULTI-CLOUD // RBAC</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>Key Vault</strong> &mdash; use Azure RBAC (not Vault Access Policies). Least privilege: <code>Key Vault Secrets User</code> for apps, <code>Key Vault Administrator</code> for ops. Enable purge protection and soft delete</li>
+            <li><strong>Storage</strong> &mdash; disable public blob access, require HTTPS, Private Endpoints, disable shared key access. Counters SAS token exfiltration to attacker-controlled S3/Blob</li>
+            <li><strong>SAS token management</strong> &mdash; prefer Stored Access Policies (revocable), shortest practical expiry. Counters data exfiltration via pre-signed URLs (AWS S3, Azure Blob SAS)</li>
+            <li><strong>Subscription locks</strong> &mdash; <code>CanNotDelete</code> on production resource groups</li>
+            <li><strong>Azure Policy</strong> &mdash; enforce tags, restrict VM sizes, require encryption, deny public IPs, require NSGs. CIS/NIST baselines</li>
+            <li><strong>Defender for Cloud (CSPM)</strong> &mdash; Secure Score, attack path analysis, cloud security graph</li>
+            <li><strong>AWS security</strong> &mdash; monitor for <code class="counter">AWSRoleJuggler</code> (persistent IAM role access), <code class="counter">AWS-Key-Hunter</code> (key enumeration), <code class="counter">VPCShark</code> (EC2 traffic mirroring). Restrict IAM role chaining, audit GitHub Actions OIDC trust</li>
+            <li><strong>GCP security</strong> &mdash; audit Domain-Wide Delegation. Counters <code class="counter">DelePwn</code> (DWD misconfig exploitation). Restrict DWD to minimum required scopes</li>
+            <li><strong>Monitor for <code class="counter">Awseye</code></strong> &mdash; unauthenticated AWS account enumeration. <code class="counter">Porch-Pirate</code> &mdash; Postman workspace credential harvesting</li>
+            <li><strong>Multi-cloud logging</strong> &mdash; centralize AWS CloudTrail, GCP Cloud Audit, and Azure Activity logs in Sentinel or unified SIEM</li>
+          </ul>
+        </div>
+    </div>
+
+    <div class="detail-card border-pink">
+        <span class="tag cloud">cloud</span><span class="tag detect">detect</span>
+        <h3>Cloud Persistence Detection</h3>
+        <div class="card-sub">APP REGISTRATION // PASSKEY // TOKEN PERSISTENCE // CLOUD C2</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>App registration monitoring</strong> &mdash; monitor new app registrations with high-privilege API permissions. Counters <code class="counter">GraphSpy</code> app registration + client secret persistence. Alert on: <code class="warn">Mail.Read</code>, <code class="warn">Files.ReadWrite.All</code>, <code class="warn">Directory.ReadWrite.All</code> granted to new apps</li>
+            <li><strong>Passkey enrollment</strong> &mdash; monitor FIDO2/passkey enrollment for admin accounts. <code class="counter">GraphSpy</code> can enroll passkeys as phishing-resistant MFA persistence that survives password resets</li>
+            <li><strong>WHfB key registration</strong> &mdash; monitor Windows Hello for Business key registration. Can be abused for persistent authentication</li>
+            <li><strong>Refresh token patterns</strong> &mdash; monitor refresh token usage patterns. Counters refresh token persistence, <code class="counter">TokenSmith</code> token manipulation</li>
+            <li><strong>Service principal credentials</strong> &mdash; alert on new certificates/secrets added outside of change management</li>
+            <li><strong>Direct Send connector abuse</strong> &mdash; monitor for abuse. Counters email-based social engineering from internal-looking addresses</li>
+            <li><strong>Cloud C2 detection</strong> &mdash; detect <code class="counter">Claude-C2</code> (MCP server), <code class="counter">Mythic MCP</code> (Claude driving Mythic/Apollo), AI-driven C2 frameworks. Monitor for unusual API call patterns from automated agents</li>
+            <li><strong>AWS persistence</strong> &mdash; monitor for Lambda IP rotation (credential spraying), self-hosted runner compromise, GitHub Actions OIDC abuse</li>
+            <li><strong>ADFS DRS abuse</strong> &mdash; monitor legacy Device Registration Service for persistence</li>
+            <li><strong>Conditional access policy modifications</strong> &mdash; alert on CA policy changes. Attackers may weaken CA policies for persistence</li>
+          </ul>
+        </div>
+    </div>
+
+</div>
+
+<div class="separator"></div>
+
+<!-- ============================================================ -->
+<!-- SECTION 08: LOGGING & VISIBILITY                             -->
+<!-- ============================================================ -->
+
+<div class="section-header">
+  <h2>08 // <span class="teal">Logging &amp; Visibility</span></h2>
+  <div class="section-desc">Critical event IDs, Sysmon, PowerShell logging, and advanced audit policies that provide telemetry needed to detect the attack techniques documented in the offensive maps.</div>
+</div>
+
+<div class="details-grid">
+
+    <div class="detail-card border-teal">
+        <span class="tag log">log</span><span class="tag detect">detect</span>
+        <h3>Critical Windows Event IDs</h3>
+        <div class="card-sub">SECURITY LOG // MUST-COLLECT EVENTS // ATTACK-MAPPED</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>4624 &mdash; Successful logon</strong> &mdash; Types: 2 (Interactive), 3 (Network), 7 (Unlock), 9 (NewCredentials/RunAs), 10 (RDP). Type 3 workstation-to-workstation = lateral movement. Counters <code class="counter">PsExec</code>, <code class="counter">wmiexec</code>, <code class="counter">smbexec</code></li>
+            <li><strong>4625 &mdash; Failed logon</strong> &mdash; high volume = brute force/spray. Correlate with 4771. Counters <code class="counter">kerbrute</code>, <code class="counter">CredMaster</code>, <code class="counter">o365spray</code></li>
+            <li><strong>4648 &mdash; Explicit credential logon</strong> &mdash; RunAs usage. Common in pass-the-hash. Counters <code class="counter">Mimikatz sekurlsa::pth</code>, <code class="counter">NetExec -H</code></li>
+            <li><strong>4662 &mdash; AD object access</strong> &mdash; DCSync detection: DS-Replication-Get-Changes property <code class="warn">{1131f6aa-9c07-11d1-f79f-00c04fc2dcd2}</code> from non-DC. Counters <code class="counter">secretsdump.py</code>, <code class="counter">DSInternals</code></li>
+            <li><strong>4672 &mdash; Special privileges assigned</strong> &mdash; alert on unexpected <code class="warn">SeDebugPrivilege</code>, <code class="warn">SeTcbPrivilege</code></li>
+            <li><strong>4688 &mdash; Process creation</strong> &mdash; with command line. Foundation of endpoint detection. Requires <code>Include command line in process creation events</code> GPO</li>
+            <li><strong>4698/4699/4700/4702 &mdash; Scheduled task CRUD</strong> &mdash; creation, deletion, enable, update. Counters <code class="counter">atexec</code>, <code class="counter">PhantomTask</code>, <code class="counter">TaskHound</code></li>
+            <li><strong>4722 &mdash; Account enabled</strong> &mdash; counters <code class="counter">Walking Dead</code>/<code class="counter">LazarusWakeUp</code> (re-enable disabled accounts)</li>
+            <li><strong>4728/4732/4756 &mdash; Member added to security group</strong> &mdash; global, local, universal group changes. Counters <code class="counter">bloodyAD</code> AddMember, <code class="counter">SharpGPOAbuse</code></li>
+            <li><strong>4742 &mdash; Computer account changed</strong> &mdash; counters RBCD modification. Counters <code class="counter">rbcd.py</code></li>
+            <li><strong>4765 &mdash; SID History changed</strong> &mdash; counters ExtraSID forest takeover attack</li>
+            <li><strong>4769 &mdash; TGS request</strong> &mdash; EncType <code class="warn">0x17</code> = RC4 = Kerberoasting. Counters <code class="counter">GetUserSPNs.py</code>, <code class="counter">Rubeus</code></li>
+            <li><strong>4771 &mdash; Kerberos pre-auth failed</strong> &mdash; Status <code class="warn">0x18</code> = wrong password. Detects password spraying</li>
+            <li><strong>4776 &mdash; NTLM credential validation</strong> &mdash; track NTLM usage for deprecation planning</li>
+            <li><strong>4887 &mdash; Certificate requested</strong> &mdash; SAN != requestor UPN = ADCS abuse (ESC1/ESC6). Counters <code class="counter">Certipy</code>, <code class="counter">Certify</code></li>
+            <li><strong>5136 &mdash; AD object modified</strong> &mdash; monitor: <code>msDS-KeyCredentialLink</code> (Shadow Creds), <code>msDS-AllowedToActOnBehalfOfOtherIdentity</code> (RBCD), <code>servicePrincipalName</code> (targeted Kerberoast), <code>member</code> (group changes)</li>
+            <li><strong>5137 &mdash; AD object created</strong> &mdash; new computer objects = <code class="counter">addcomputer.py</code> for RBCD setup</li>
+            <li><strong>5138 &mdash; AD object undeleted</strong> &mdash; counters AD Recycle Bin abuse (restore deleted objects with preserved group memberships)</li>
+            <li><strong>7045 &mdash; New service installed</strong> &mdash; counters <code class="counter">PsExec</code> (PSEXESVC). Note: <code class="counter">SCShell</code> does NOT create Event 7045 (modifies existing service instead)</li>
+            <li><strong>1102 &mdash; Audit log cleared</strong> &mdash; anti-forensics indicator. Always alert on this event</li>
+          </ul>
+        </div>
+    </div>
+
+    <div class="detail-card border-teal">
+        <span class="tag log">log</span><span class="tag endpoint">endpoint</span>
+        <h3>Sysmon Configuration</h3>
+        <div class="card-sub">SWIFTONECURITY // MODULAR // ATTACK-SPECIFIC RULES</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>Deploy Sysmon</strong> &mdash; visibility that native logging lacks: DLL loads, named pipes, WMI events, DNS queries, process access, file/registry monitoring with hashing</li>
+            <li><strong>Base config</strong> &mdash; <code class="tool">SwiftOnSecurity sysmon-config</code> or <code class="tool">Olaf Hartong sysmon-modular</code>. Customize for your environment</li>
+            <li><strong>Event 1 (Process Create)</strong> &mdash; parent process + hashes + command line. Detects LOLBins: <code class="warn">mshta.exe</code>, <code class="warn">certutil.exe</code>, <code class="warn">rundll32.exe</code>, <code class="warn">msbuild.exe</code>, <code class="warn">regsvr32.exe</code>, <code class="warn">wmic.exe</code>, <code class="warn">cscript/wscript</code>, <code class="warn">hh.exe</code></li>
+            <li><strong>Event 3 (Network Connection)</strong> &mdash; process-level network telemetry. Detects C2 beaconing by process</li>
+            <li><strong>Event 7 (Image Loaded)</strong> &mdash; DLL sideloading detection. Alert on unsigned DLLs loaded by signed processes. Counters <code class="counter">DllShimmer</code>, <code class="counter">Spartacus</code>, COM hijacking</li>
+            <li><strong>Event 8 (CreateRemoteThread)</strong> &mdash; injection detection. Counters classic injection, APC injection</li>
+            <li><strong>Event 10 (ProcessAccess)</strong> &mdash; LSASS access. Counters <code class="counter">Mimikatz</code>, <code class="counter">lsassy</code>, <code class="counter">MultiDump</code>, <code class="counter">nanodump</code></li>
+            <li><strong>Event 11 (FileCreate)</strong> &mdash; files in sensitive paths (Temp, AppData, ProgramData). Detects payload drops</li>
+            <li><strong>Event 13 (RegistryValueSet)</strong> &mdash; persistence detection: Run keys, services, COM objects, TypeLib hijacking</li>
+            <li><strong>Event 17/18 (PipeEvent)</strong> &mdash; named pipe creation/connection. Counters C2 pipe-based communication (Cobalt Strike SMB beacon), <code class="counter">PipeTap</code>, <code class="counter">pipe-intercept</code></li>
+            <li><strong>Event 22 (DNSQuery)</strong> &mdash; process-level DNS. Detects C2 beacon DNS, <code class="counter">dnscat2</code>, DNS exfil</li>
+            <li><strong>Event 25 (ProcessTampering)</strong> &mdash; detect process hollowing and image tampering</li>
+            <li><strong>Protect Sysmon</strong> &mdash; rename driver/service during install (<code>sysmon64 -i -d [drivername]</code>). Counters attacker detection and unloading</li>
+            <li><strong>Forward to SIEM</strong> &mdash; via AMA (Data Collection Rule targeting <code>Microsoft-Windows-Sysmon/Operational</code>) or WEF</li>
+          </ul>
+        </div>
+    </div>
+
+    <div class="detail-card border-teal">
+        <span class="tag log">log</span><span class="tag detect">detect</span>
+        <h3>PowerShell &amp; Script Logging</h3>
+        <div class="card-sub">SCRIPTBLOCK // MODULE // TRANSCRIPTION // CLM</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>ScriptBlock Logging (Event 4104)</strong> &mdash; logs DEOBFUSCATED script content. Single most valuable PowerShell log. Detects <code class="counter">Invoke-Mimikatz</code>, AMSI bypass attempts, encoded stagers</li>
+            <li><strong>Module Logging (Event 4103)</strong> &mdash; pipeline execution for all modules. Captures cmdlet invocations with parameters</li>
+            <li><strong>Transcription</strong> &mdash; full session I/O to network share. Useful for forensics</li>
+            <li><strong>CLM (Constrained Language Mode)</strong> &mdash; no .NET types, no COM, no Win32 API. Auto-enforced with WDAC for unsigned scripts. Counters <code class="counter">ShadowShell</code>, <code class="counter">UnmanagedPowerShell</code> alternatives. Be aware: <code class="counter">PSByPassCLM</code>, custom C# runners, downgrade to PowerShell v2 can bypass CLM</li>
+            <li><strong>Command-line process creation logging (Event 4688)</strong> &mdash; full command line for every process. Detects LOLBin chains, encoded commands, attacker tool execution</li>
+            <li><strong>AMSI logging</strong> &mdash; AMSI feeds content to AV before execution. Monitor for AMSI bypass signatures (Event 1116 Defender). Counters AMSI bypass techniques: patch <code class="warn">AmsiScanBuffer</code>, hardware breakpoints, reflection (amsiContext null), CLR hooking, <code class="counter">Null-AMSI</code>, block amsi.dll load</li>
+            <li><strong>ETW monitoring</strong> &mdash; alert on ETW provider disabling or patching. Counters <code class="warn">EtwEventWrite</code> patch to <code class="warn">ret 0</code>, <code class="warn">NtTraceEvent</code> patch, Threat Intelligence ETW provider disabling. These blind EDR telemetry</li>
+            <li><strong>Block PowerShell v2</strong> &mdash; <code>Disable-WindowsOptionalFeature -Online -FeatureName MicrosoftWindowsPowerShellV2Root</code>. PSv2 has no AMSI, no ScriptBlock logging, no CLM</li>
+          </ul>
+        </div>
+    </div>
+
+    <div class="detail-card border-teal">
+        <span class="tag log">log</span><span class="tag harden">harden</span>
+        <h3>ADCS, DNS &amp; Advanced Audit</h3>
+        <div class="card-sub">CERTIFICATE AUDIT // DNS LOGGING // MDI // OBJECT ACCESS</div>
+        <div class="card-body">
+          <ul class="card-list">
+            <li><strong>ADCS audit</strong> &mdash; Event 4886/4887/4888. Alert on SAN != requestor UPN. Monitor template modifications (Event 4899/4900). Detect ESC1&ndash;ESC16 exploitation attempts</li>
+            <li><strong>DNS query logging</strong> &mdash; DNS analytical logging on DNS servers + Sysmon Event 22 on endpoints. Detects C2 beaconing, DNS exfil (<code class="counter">dnscat2</code>, <code class="counter">iodine</code>, DoH), malicious domain resolution, <code class="counter">ADIDNS</code> poisoning</li>
+            <li><strong>Directory Service auditing</strong> &mdash; Audit DS Access + DS Changes on DCs. Detects enumeration, ACL modifications, DPAPI backup key access, <code class="counter">BloodHound</code>/<code class="counter">SharpHound</code> queries</li>
+            <li><strong>Kerberos auditing</strong> &mdash; enable all: Audit Kerberos Service Ticket Ops + Kerberos Authentication Service. Feeds 4768/4769/4771 for Kerberoasting, ASREPRoast, ticket anomaly detection</li>
+            <li><strong>Object access auditing (selective)</strong> &mdash; AdminSDHolder, GPO objects, ADCS templates, krbtgt account, DPAPI backup key, <code>AZUREADSSOACC$</code> account</li>
+            <li><strong>MDI (Microsoft Defender for Identity)</strong> &mdash; deploy sensors on all DCs. Detects LDAP enumeration, DCSync, lateral movement, Kerberos attacks. Be aware: <code class="counter">ldapx</code> strips suspicious LDAP attributes before MDI; <code class="counter">SOAPhound</code> uses ADWS (port 9389) to bypass LDAP monitoring. Enable ADWS auditing as compensating control</li>
+            <li><strong>Defender for Identity health</strong> &mdash; monitor MDI sensor connectivity. Alert on sensor service stops or communication failures &mdash; may indicate <code class="counter">EDR-Freeze</code> or process termination attack on DC</li>
+            <li><strong>Log forwarding</strong> &mdash; WEF collector &rarr; SIEM or AMA direct to Sentinel. <code class="warn">NEVER</code> rely on local-only storage (attackers clear Event 1102). Pre-filter high-volume events at WEF tier before SIEM</li>
+          </ul>
+        </div>
+    </div>
+
+</div>
+
+<div class="separator"></div>
+
+<!-- ============================================================ -->
+<!-- SECTION 09: DEFENSIVE TOOL ARSENAL                           -->
+<!-- ============================================================ -->
+
+<div class="section-header">
+  <h2>09 // Defensive <span class="green">Tool Arsenal</span></h2>
+  <div class="section-desc">Reference of defensive tools, audit frameworks, and assessment utilities. Organized by function with notes on which offensive techniques each tool helps detect or prevent.</div>
+</div>
+
+<div class="details-grid">
+
+    <div class="data-flow-card">
+      <h4>Assessment &amp; Audit</h4>
+      <pre>
+<span class="key">Assessment &amp; Audit</span>
+├── <span class="safe">PingCastle</span>          <span class="comment">// AD security assessment — health score, remediation priorities, detects ACL abuse paths</span>
+├── <span class="safe">Purple Knight</span>       <span class="comment">// Semperis — 130+ AD security indicators, detects delegation misconfigs, ADCS issues</span>
+├── <span class="safe">BloodHound-CE</span>       <span class="comment">// Run as DEFENDER — map attack paths, find dangerous ACLs, identify Tier 0 exposure. Same tool attackers use (SharpHound, bloodhound-python)</span>
+├── <span class="safe">PlumHound</span>           <span class="comment">// BloodHound reporting — actionable remediation reports from BH data</span>
+├── <span class="safe">Invoke-ACLScanner</span>   <span class="comment">// PowerShell — audit AD ACLs for WriteDACL, GenericAll, GenericWrite, AddMember, WriteOwner</span>
+├── <span class="safe">PSPKIAudit</span>          <span class="comment">// ADCS security audit — checks templates for ESC1-ESC16 vulnerabilities</span>
+├── <span class="safe">Locksmith</span>           <span class="comment">// ADCS vulnerability scanner — comprehensive ESC detection</span>
+├── <span class="safe">ADRecon</span>             <span class="comment">// AD reconnaissance report (Excel/HTML) — environment baseline</span>
+├── <span class="safe">Maester</span>             <span class="comment">// Entra ID security assessment — automated config audit via Graph API</span>
+├── <span class="safe">Adalanche</span>           <span class="comment">// AD ACL visualization — same tool attackers use, shows attack paths graphically</span>
+└── <span class="safe">RelayInformer</span>       <span class="comment">// Identifies NTLM relay opportunities in your environment before attackers do</span>
+      </pre>
+    </div>
+
+    <div class="data-flow-card">
+      <h4>Monitoring &amp; Detection</h4>
+      <pre>
+<span class="key">Monitoring &amp; Detection</span>
+├── <span class="safe">Sysmon</span>              <span class="comment">// Enhanced Windows event logging — process, network, file, registry, DNS telemetry</span>
+├── <span class="safe">SwiftOnSecurity Config</span> <span class="comment">// Community Sysmon config — well-tuned baseline</span>
+├── <span class="safe">Sysmon-Modular</span>      <span class="comment">// Olaf Hartong — modular rules for granular management</span>
+├── <span class="safe">Microsoft Sentinel</span>  <span class="comment">// Cloud-native SIEM — KQL analytics, Fusion ML detection, SOAR playbooks</span>
+├── <span class="safe">Microsoft Defender for Identity (MDI)</span>  <span class="comment">// Identity-based attack detection on DCs — DCSync, Kerberoast, lateral movement</span>
+├── <span class="safe">Sigma Rules</span>         <span class="comment">// Cross-platform detection rules — convert to KQL/Splunk/Elastic/QRadar</span>
+├── <span class="safe">HELK</span>                <span class="comment">// Hunting ELK — open-source threat hunting with Jupyter notebooks</span>
+├── <span class="safe">Velociraptor</span>        <span class="comment">// Endpoint forensic triage — VQL-based artifact collection and monitoring</span>
+├── <span class="safe">Moneta</span>              <span class="comment">// In-memory detection testing — find unbacked executable memory, injected code</span>
+├── <span class="safe">hollows_hunter</span>      <span class="comment">// Memory scanning — detect process hollowing, reflective loading, PE injection</span>
+└── <span class="safe">VECTR</span>               <span class="comment">// Purple team tracking — map detection coverage to MITRE ATT&amp;CK</span>
+      </pre>
+    </div>
+
+    <div class="data-flow-card">
+      <h4>Deception &amp; Canaries</h4>
+      <pre>
+<span class="key">Deception &amp; Canaries</span>
+├── <span class="safe">Thinkst Canary</span>      <span class="comment">// Commercial deception — hardware/software canaries across network, cloud, AD</span>
+├── <span class="safe">HoneyCreds</span>          <span class="comment">// Inject fake creds into LSASS — alerts on use by credential dumpers</span>
+├── <span class="safe">DejaVu</span>              <span class="comment">// Open-source deception framework — deploy and manage decoy systems</span>
+├── <span class="safe">AD Canary Accounts</span>  <span class="comment">// Manual — fake SPN accounts, honey admin accounts, canary files on shares</span>
+└── <span class="safe">Artillery</span>           <span class="comment">// Honeypot alerter — detect reconnaissance and scanning on your infrastructure</span>
+      </pre>
+    </div>
+
+    <div class="data-flow-card">
+      <h4>Hardening &amp; Compliance</h4>
+      <pre>
+<span class="key">Hardening &amp; Compliance</span>
+├── <span class="safe">HardenTools</span>         <span class="comment">// Disable common attack surfaces — macros, OLE, PowerShell, WSH</span>
+├── <span class="safe">CIS Benchmarks</span>      <span class="comment">// Hardening baselines for Windows, Server, Azure, M365 — GPO templates</span>
+├── <span class="safe">Microsoft Security Baselines (SCT)</span>  <span class="comment">// GPO baselines per OS version</span>
+├── <span class="safe">Intune Security Baselines</span>  <span class="comment">// Cloud-managed hardening profiles for Windows endpoints</span>
+├── <span class="safe">Azure Policy / Blueprints</span>  <span class="comment">// Enforce cloud resource compliance — CIS/NIST initiatives</span>
+└── <span class="safe">Misconfiguration-Manager</span>   <span class="comment">// SCCM/MECM security audit — identify SCCM attack paths</span>
+      </pre>
+    </div>
+
+    <div class="data-flow-card">
+      <h4>Forensics &amp; Response</h4>
+      <pre>
+<span class="key">Forensics &amp; Response</span>
+├── <span class="safe">Velociraptor</span>        <span class="comment">// Endpoint triage and artifact collection at scale</span>
+├── <span class="safe">capa</span>                <span class="comment">// Static capability identification — what can this binary do?</span>
+├── <span class="safe">KAPE</span>                <span class="comment">// Kroll Artifact Parser — rapid forensic artifact collection</span>
+├── <span class="safe">Chainsaw</span>            <span class="comment">// Fast Windows Event Log analysis — hunt for IOCs in EVTX files</span>
+└── <span class="safe">ThreatCheck / avred</span> <span class="comment">// Test your own defenses — identify what signatures detect (use for purple teaming)</span>
+      </pre>
+    </div>
+
+</div>
+
+<div class="separator"></div>
+
+<footer>
+  Hybrid Defense-in-Depth Architecture Map v2.0 &mdash; SOC &amp; Hardening Reference &mdash; Cross-referenced with AD Attack, Red Team &amp; Payload Evasion Maps
+</footer>
+
+</div>
+</body>
+</html>
